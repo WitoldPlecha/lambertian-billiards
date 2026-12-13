@@ -1,0 +1,60 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,array,xcolor}
+\usepackage[left=23mm,right=23mm,top=21mm,bottom=19mm]{geometry}
+\usepackage[colorlinks=true,allcolors=teal!55!black]{hyperref}
+\hypersetup{pdftitle={Width tests for Lambertian channels: a methodology overview}}
+\definecolor{ink}{HTML}{15494E}
+\newcommand{\head}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+\newcommand{\dd}{\,\mathrm d}
+\linespread{1.06}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\raggedbottom
+\pagestyle{myheadings}\markright{\small Lambertian billiards\hfill Methodology overview\hspace{1em}}
+\begin{document}
+\thispagestyle{plain}
+{\LARGE\bfseries Width tests for Lambertian channels\par}
+{\large A methodology overview}\par
+{\small AI-assisted research draft awaiting independent human review.}
+\head{What determines whether a particle returns?}
+A particle travels at unit speed between two walls $y=\ell(x),u(x)$ for $x>A$, with a reflecting face at $A$. At each regular collision it independently chooses an angle $\theta$ from the inward normal with density $\tfrac12\cos\theta$. Near-tangent reflections make $\tan\theta$ have infinite second moment. Menshikov, Popov and Wade conjectured that for walls $\pm x^\gamma$, $\gamma<1$, escape occurs exactly for $\gamma>1/2$. The proof instead estimates the traffic carried by straight flights between boundary points. \href{https://doi.org/10.1017/9781139208468.008}{Open Problem 6.4.13.}
+
+The first angular law may be any absolutely continuous probability on directions entering the interior for positive time. The walls are locally Lipschitz, have finite variation on every initial band and are Lipschitz on a common tail. They may have different shapes or meet at the left endpoint.
+ 
+Write $g=(u-\ell)/2$ for the half-width. On any sufficiently far positive tail set
+\[
+ I_g=\int_a^\infty\frac{\dd x}{g(x)^2[1+\log^+(x/g(x))]},
+ \qquad J_g=\int_a^\infty\frac{\dd x}{g(x)^2},
+ \qquad \log^+r=\max(0,\log r).
+\]
+\begin{tabular}{@{}p{.32\linewidth}@{\hspace{.04\linewidth}}p{.63\linewidth}@{}}
+\toprule
+\textbf{Geometry and test}&\textbf{Conclusion from every admissible start}\\ \midrule
+Any walls, $I_g=\infty$ & Each fixed boundary set of positive arclength is hit at arbitrarily late collisions, almost surely.\\[3pt]
+Any walls, $J_g<\infty$ & The physical horizontal position tends to $+\infty$ almost surely.\\[3pt]
+Prescribed width, $J_g=\infty$ & At least one realization of this exact width has the full recurrence conclusion.\\[3pt]
+Convex tail, $I_g<\infty$ & Almost-sure escape. Here the upper wall is concave and the lower wall convex on a tail.\\
+\bottomrule
+\end{tabular}
+ 
+In the recurrent case every positive-length open interval of the left face is hit arbitrarily late on a single probability-one event. A point face is approached arbitrarily closely and is almost surely never hit after launch.
+\head{The quantity shared by both arguments}
+Weight starting points by boundary arclength $\mu$. The resulting measure $Q$ on ordered endpoints of a finite flight is symmetric. For an unobstructed chord of length $r$, its density is the product of the two inward incidence cosines divided by $2r$. Reversing the chord exchanges the cosines. Thus a squared difference
+\[
+ \mathcal E_0(U)=\tfrac12\iint (U(z)-U(w))^2\,Q(\dd z,\dd w)
+\]
+measures how much a flight changes a function $U$ equal to one near the left end and zero sufficiently far right. Recurrence follows if such cutoffs tend to one with energy tending to zero and flights are almost surely finite. Escape follows if every such cutoff costs at least a fixed positive amount of energy.
+\newpage
+\head{How the two tests arise}
+\textbf{Upper bound and recurrence.} Consider finite flights that start left of $s$ and land right of $t>s$. Cut the domain at $t$, reverse the flights at the new opening, and compare with an empty strip. The flux is bounded by
+\[
+ 2\min\{g(s),g(t),g(s)g(t)/(t-s)\}.
+\]
+The first two bounds are opening lengths. The last comes from the two angular projections between parallel openings. Integrating this bound over the two sections crossed by a cutoff drop produces the factor $1+\log^+(s/g(s))$. A normalized cutoff falling between $b$ and $R$ then costs at most $24/\int_b^R [g^2(1+\log^+(x/g))]^{-1}\dd x$. If $I_g$ diverges this tends to zero for suitable $R$. A function giving the chance of avoiding a target must consequently agree at both ends of nearly every flight. Locally visible opposite walls, and then the left face, force this function to be constant. Its value at the target forces zero.
+ 
+\textbf{Lower bound and escape.} Partition the tail into intervals of length proportional to the local width $g_i$. Opposite walls in adjacent intervals see one another. Changing a cutoff's mean by $\Delta m_i$ there costs at least $c\,g_i(\Delta m_i)^2$. Its means must drop from one to zero. Cauchy--Schwarz gives a positive energy floor if $\sum_i1/g_i<\infty$, as happens when $J_g<\infty$. A Green function argument turns the floor into finite expected occupation of each bounded band for almost every boundary start. Absolute continuity of the first landing gives almost-sure escape from every admissible start.
+ 
+\textbf{What shape contributes.} If $J_g=\infty$, shift both walls by the same piecewise linear function, with a peak in each width-sized interval. A straight flight cannot pass through an entire interval. The resulting shorter flights remove the logarithm from the upper bound and give a recurrent channel of exactly the prescribed width. On a convex tail opposite walls see each other across much longer distances. For sublinear width the dyadic scales between $g(L)$ and $L$ each contribute energy. Counting them restores the logarithm in the lower bound, making $I_g$ decisive. For asymptotically linear width a cone of directions instead gives a final infinite flight.
+\head{Two thresholds to take away}
+For $|y|<x^\gamma$, $A>0$ and $\gamma<1$, the threshold is recurrence for $\gamma\le\tfrac12$ and escape through infinitely many collisions for $\gamma>\tfrac12$. At $A=0$ the same holds for $0\le\gamma<1$. This answers the independent Lambertian case of the power-law question. \href{https://doi.org/10.1214/23-AAP1952}{Da Costa, Menshikov and Wade, Remark 3.3(e).}
+ 
+For $g(x)\asymp\sqrt{x}(\log\log x)^\beta$, the substitution $r=\log\log x$ reduces $I_g$ to the convergence test for $\int^\infty r^{-2\beta}\dd r$. All realizations return for $\beta\le\tfrac12$. Above $\tfrac12$ a convex tail escapes, while a vertically shifted realization of the same width can return. The \href{paper.pdf}{companion detailed proof} gives the construction and the estimates for both realizations.
+\end{document}

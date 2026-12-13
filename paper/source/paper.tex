@@ -1,0 +1,1316 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,array,booktabs,xcolor}
+\usepackage[left=25mm,right=25mm,top=24mm,bottom=23mm,headheight=15pt]{geometry}
+\usepackage[colorlinks=true,linkcolor=teal!53!black,urlcolor=teal!53!black,filecolor=teal!53!black,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={Recurrence and escape in planar Lambertian channels: detailed proof},pdfsubject={Width tests, convex tails and the power-law threshold}}
+\definecolor{accent}{HTML}{174B4C}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\E}{\mathcal E}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\m}{\mu}
+\newcommand{\lp}{\log^+}
+\newcommand{\pg}[2]{\clearpage\section[#1]{\raggedright #1}\label{#2}}
+\newcommand{\step}[1]{\par\medskip\textbf{#1}\enspace}
+\newcommand{\src}[1]{\href{run:../lean/LambertianBilliards/#1.lean}{\texttt{#1}}}
+\newcommand{\decl}[4]{\par\smallskip{\small\bfseries #1}\hfill{\footnotesize\src{#2}, line #3}\par\nobreak
+{\footnotesize\ttfamily\detokenize{#4}\par}}
+\newcommand{\route}[1]{\par\smallskip{\footnotesize\color{accent}Lean modules\enspace #1.\par}}
+\newcommand{\osc}{\operatorname{osc}}
+\DeclareMathOperator{\Var}{Var}
+\linespread{1.10}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus .5pt minus .5pt}
+\setlength{\emergencystretch}{1.5em}\setlength{\tabcolsep}{4pt}
+\pagestyle{myheadings}
+\markright{\footnotesize Lambertian billiards\hfill Detailed proof\hspace{1em}}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+{\color{accent}\small STOCHASTIC BILLIARDS}\par\medskip
+{\LARGE\bfseries Recurrence and escape in planar Lambertian channels\par}
+{\large Detailed proof of the width tests and the convex-tail classification}\par\medskip
+At each regular collision a unit-speed particle draws a fresh angle $\theta$, independently of its past, with density $\tfrac12\cos\theta$ for $|\theta|<\pi/2$. The angle is measured from the inward normal at the collision point, so the direction of flight depends on which wall was hit and where. We work with a measure on \emph{pairs} of boundary points. It gives both an upper estimate on how often flights cross two prescribed sections and a lower estimate on the traffic between opposite walls. The discrepancy between these estimates is exactly large enough to distinguish channels of the same width.
+ 
+\step{The two quantities.} If $2g(x)$ is the vertical separation of the walls, define on a positive tail
+\[
+ w(x)=g(x)^2[1+\lp(x/g(x))],\qquad
+ I_g=\int_a^\infty\frac{\dd x}{w(x)},\qquad
+ J_g=\int_a^\infty\frac{\dd x}{g(x)^2}.
+\]
+Here $\lp r=\max(0,\log r)$ and $a$ lies in the common Lipschitz tail with $a>\max(0,A)$. For any admissible walls, $I_g=\infty$ forces recurrence and $J_g<\infty$ forces escape. On a convex tail $I_g$ alone decides. For the exact width $g(x)=\sqrt{x}(\log\log x)^\beta$ with $\beta>1/2$ we find $I_g<\infty$ and $J_g=\infty$. On a sufficiently far right half-line the centered channel escapes, while shifting both walls vertically by the same piecewise linear function $h(x)$ gives a recurrent channel with the same width at every $x$.
+ 
+\step{Where to find each part.}
+\begin{center}
+\begin{tabular}{@{}p{.70\linewidth}r@{}}
+\toprule
+Question & Pages\\\midrule
+Which channels, paths and tests are covered? & \pageref{geom}--\pageref{model}\\
+How are collisions measured, and why are they reversible? & \pageref{surface}--\pageref{energy}\\
+How does a positive energy floor imply escape? & \pageref{comm}--\pageref{physical}\\
+How does an upper energy bound imply wall hits? & \pageref{cross}--\pageref{wall}\\
+Can an exact width have a recurrent realization? & \pageref{screen}--\pageref{short}\\
+What changes on a convex tail? & \pageref{secant}--\pageref{block-physical}\\
+Which profiles lie at the thresholds? & \pageref{powers}--\pageref{examples}\\
+Lean notation, formal entry points and references & \pageref{formal}--\pageref{names}\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small This exposition was prepared with OpenAI Codex from the research manuscript and its Lean formalization. It is a draft for independent human review. Lean module links refer to the accompanying source tree.}
+
+\pg{Walls, arclength and the left endpoint}{geom}
+Fix $A\in\R$. On $(A,\infty)$ let $\ell(x)<u(x)$ be locally Lipschitz. For each $b>A$ both functions have finite total variation on $(A,b]$. There exist $a_0>A$ and $M\ge0$ for which both inequalities
+\[
+ |u(t)-u(s)|\le M|t-s|,\qquad
+ |\ell(t)-\ell(s)|\le M|t-s|
+\]
+hold for all $s,t\ge a_0$. Set
+\[
+ D=\{(x,y):x>A,\ \ell(x)<y<u(x)\},\qquad X(x,y)=x,\qquad
+ g(x)=\tfrac12(u(x)-\ell(x)).
+\]
+In particular $g>0$ on its domain and is itself $M$-Lipschitz on the tail, by the triangle inequality. On each compact interval in $(\max(A,0),\infty)$, $g$ has a positive minimum, and $0<1/w\le 1/g^2$ are continuous and integrable. Thus the choice $a>\max(0,A,a_0)$ does not affect convergence. Throughout, $\lp r=\max(0,\log r)$. For real-line formulas, extend the walls measurably, for example by zero on $x\le A$. The face heights are determined by the limits from $x>A$, independently of the extension value at $A$.
+ 
+\step{Variation and length.} For a partition $A<x_0<\cdots<x_m\le b$, put $d_i=x_{i+1}-x_i$ and $v_i=f(x_{i+1})-f(x_i)$. For either wall,
+\[
+ \sum_i|v_i|\ \le\ \sum_i\sqrt{d_i^2+v_i^2}
+ \ \le\ \sum_i(d_i+|v_i|)\ \le\ b-A+\Var_{(A,b]}f .
+\]
+The graph length is the supremum of the middle polygonal sums. Taking suprema gives $\Var f\le\operatorname{length}(\mathrm{graph}\,f)\le b-A+\Var f$. Put $V(d)=\Var_{(A,A+d]} f$ for $0<d\le b-A$. If $V(d)$ did not tend to zero, monotonicity would give $\varepsilon>0$ with $V(d)>2\varepsilon$ for every sufficiently small $d$. Choose a finite partition in $(A,A+d]$ with sum $>\varepsilon$. Choose the next $d$ so that $A+d$ lies below the first point of that partition, and repeat. The first $n$ partitions occupy disjoint intervals. Concatenating them in increasing order adds only nonnegative increments, so $\Var_{(A,b]} f\ge n\varepsilon$ for every $n$. This contradicts finite variation. Hence
+\[
+ |f(x)-f(y)|\le V(d)\longrightarrow0\qquad(A<x,y\le A+d,\ d\downarrow0).
+\]
+Completeness of $\R$ now gives the finite right limit $f_A$.
+ 
+\step{What constitutes the boundary.} At $x>A$, continuity places the boundary exactly on the two graphs. If $(x_j,y_j)\in D$ tends to $(A,h)$, passing to the limit in $\ell(x_j)<y_j<u(x_j)$ gives $\ell_A\le h\le u_A$. Conversely, if $\ell_A<h<u_A$, the horizontal line at height $h$ lies inside for all $x>A$ close enough to $A$. Hence $(A,h)$ lies on the boundary. Closedness of the boundary adds both endpoints of a nondegenerate face. When $\ell_A=u_A$, use the interior points $(x,(\ell(x)+u(x))/2)$ approaching $(A,\ell_A)$. Thus the remaining boundary is exactly $\{A\}\times[\ell_A,u_A]$ in both cases.
+\route{\src{GraphModel}, \src{GraphBoundary}, \src{GraphArclength}}
+
+\pg{Statements and probability quantifiers}{stat}
+All assertions below apply to each admissible start as defined on page~\pageref{model}. Write $t_n$ for the collision times and $X_n$ for the horizontal coordinates of finite collisions.
+ 
+\step{Theorem 1. Width tests.}
+(i) Suppose $I_g=\infty$. For each fixed Borel boundary set $C$ of positive arclength, almost surely there are arbitrarily large $n$ with a collision in $C$. On one event of probability one every positive-length relatively open interval of a segment face is hit at arbitrarily late collisions. A point face is approached arbitrarily closely and almost surely never hit after launch. There are infinitely many finite collisions, $t_n\to\infty$, and
+\[
+ \liminf_n X_n=\liminf_{t\to\infty}X(t)=A,\qquad
+ \limsup_n X_n=\limsup_{t\to\infty}X(t)=+\infty.
+\]
+(ii) If $J_g<\infty$, almost surely $X(t)\to+\infty$. Either a final infinite flight travels right or there are infinitely many collisions with $t_n,X_n\to\infty$. If $\liminf g(x)/x=0$ the latter event has probability one.
+ 
+(iii) Fix $A$ and a realizable half-width $g$ on $(A,\infty)$. \emph{All} realizations escape almost surely from every admissible start if and only if $J_g<\infty$. If $J_g=\infty$ one realization has the full conclusion of (i). The common slope bound may change when the walls are replaced.
+ 
+\step{Theorem 2. Convex tail.} Suppose additionally that eventually $u$ is concave and $\ell$ convex. Recurrence is given by (i) when $I_g=\infty$. If $I_g<\infty$ the particle escapes almost surely. With $k_*=\lim_{x\to\infty}g(x)/x$, escape uses infinitely many finite flights when $k_*=0$ and a final infinite flight when $k_*>0$.
+ 
+\step{Interpretation.} The first assertion about $C$ allows the null event to depend on $C$. Face intervals admit one common event because they have a countable base. In (iii) the same $g$ is prescribed pointwise, rather than only asymptotically. Since $I_g\le J_g$, the only undecided range of the two universal implications is $I_g<\infty=J_g$. Pages~\pageref{screen} and~\pageref{examples} exhibit the geometric content of this range.
+\route{\src{TwoWallTheorem}, \src{WidthSharpness}, \src{GraphPhysicalClassification}}
+
+\pg{From a ray to the collision chain}{model}
+Write $r_{z,v}(t)=z+tv$ with $|v|=1$. Define the first-exit length by
+\[
+ T(z,v)=\sup\bigl(\{q\in\mathbb Q_{>0}:
+                 r_{z,v}((0,q])\subset D\}\cup\{0\}\bigr)\in[0,\infty].
+\]
+The whole subsegment occurs in the definition. Checking only that each rational time lies inside could miss a contact with a wall at one irrational time.
+ 
+\step{Measurability and the endpoint.} For fixed $q$, the defining condition is the intersection, over positive rational $p\le q$, of $r_{z,v}([p,q])\subset D$. Each such condition is open in $(z,v)$ since the image of a compact interval inside $D$ has positive distance from its closed complement. A countable supremum of measurable tests is measurable. If $0<t<T$, some safe $q>t$ puts $r(t)$ inside. For $0<T<\infty$, continuity gives $r(T)\in\overline D$. If $r(T)$ were interior, openness along the ray would continue the safe segment past $T$ to a rational endpoint, a contradiction. Thus $r(T)\in\partial D$ and all earlier positive times are interior.
+ 
+\step{Launch laws.} From a boundary source $z$ the first angle has probability law $\nu\ll\dd\alpha$ in polar coordinates and
+\[
+ \nu\{\alpha:T(z,(\cos\alpha,\sin\alpha))>0\}=1.
+\]
+No unique normal is required at this first point. At a regular collision choose an inward unit normal $n$ and a unit tangent $\tau$ orthogonal to it. Draw $\theta$ afresh with density $\cos\theta/2$ on $(-\pi/2,\pi/2)$ and use $v=n\cos\theta+\tau\sin\theta$. Its mass is $(\sin(\pi/2)-\sin(-\pi/2))/2=1$. At an upper-wall point $z=(x_0,u(x_0))$ the gap along the ray is
+\[
+ u(x_0+tv_x)-u(x_0)-tv_y=t\big(u'(x_0)v_x-v_y\big)+o(t).
+\]
+Write $d=u'(x_0)$ and $q=\sqrt{1+d^2}$. Here $\tau=(1,d)/q$ and $n=(d,-1)/q$, so $v_x=(d\cos\theta+\sin\theta)/q$ and $v_y=(-\cos\theta+d\sin\theta)/q$. Thus $dv_x-v_y=(1+d^2)\cos\theta/q=q\cos\theta>0$. Below, take $d=\ell'(x_0)$ and $n=(-d,1)/q$ with $\tau=(1,d)/q$ and $q=\sqrt{1+d^2}$. This gives $v_y-dv_x=q\cos\theta>0$. The opposite wall stays separated for small $t$ by continuity. At an interior face point entry follows from $v_x>0$ and the wall limits.
+ 
+For a finite flight, $z_{n+1}=z_n+T_nv_n$ with $T_n>0$. The clock starts at $t_0=0$ and adds the Euclidean length of each chord. Since $v_{n,x}^2+v_{n,y}^2=1$,
+\[
+ t_{n+1}-t_n=|z_{n+1}-z_n|_2
+ =\sqrt{T_n^2(v_{n,x}^2+v_{n,y}^2)}=T_n .
+\]
+A terminal record retains the origin and velocity for the physical ray and is absorbing when counting subsequent collisions.
+\route{\src{FirstHit}, \src{FirstLaunch}, \src{FlightProcess}, \src{GraphStoppedPath}, \src{Paths}}
+
+\pg{Arclength in the three boundary charts}{surface}
+The graph maps $\alpha_+(x)=(x,u(x))$, $\alpha_-(x)=(x,\ell(x))$ have regular parameter sets $E_\pm$ where their respective walls are differentiable in $(A,\infty)$. These sets and the derivatives extended by zero elsewhere are Borel (Mathlib's \texttt{measurableSet\_of\_differentiableAt} and \texttt{measurable\_deriv}). The face map $\alpha_A(y)=(A,y)$ has $E_A=(\ell_A,u_A)$. Put $S=\bigcup_i\alpha_i(E_i)$. For Borel boundary sets $C$ define the arclength measure in these charts by
+\[
+ \mu(C)=\sum_{i\in\{+,-,A\}}\int_{E_i}\one_C(\alpha_i(t))v_i(t)\dd t,
+\]
+where $v_+=\sqrt{1+(u')^2}$, $v_-=\sqrt{1+(\ell')^2}$ and $v_A=1$. The images are disjoint, so $\mu(\alpha_+(B))=\int_B v_+(x)\dd x$ for Borel $B\subset E_+$.
+
+\step{Finiteness of an initial band.} Fix $b>A$ and extend each wall $f$ to $A$ by its right limit. In a partition starting at $A$, replace $A$ by $x$ before the next partition point and let $x\downarrow A$. The first increment converges to the endpoint increment. Thus the extension has bounded variation on $[A,b]$. Write it as $f=p-q$ with $p,q$ bounded and nondecreasing there.
+
+Extend $p$ by its endpoint values outside $[A,b]$. For $h>0$, monotonicity gives $D_hp(x)=(p(x+h)-p(x))/h\ge0$. Translation of the first integral gives
+\begin{align*}
+ \int_A^b D_hp(x)\dd x
+ &=\frac1h\left(\int_b^{b+h}p(u)\dd u-\int_A^{A+h}p(u)\dd u\right)\\
+ &\le\frac{h\,p(b)-h\,p(A)}{h}=p(b)-p(A).
+\end{align*}
+At almost every interior $x$, $D_{1/n}p(x)\to p'(x)$. Fatou's lemma gives $\int_A^b p'\le p(b)-p(A)$. The same argument applies to $q$. At points where both derivatives exist, $f'=p'-q'$ and $|f'|\le p'+q'$. Hence
+\[
+ \int_A^b\sqrt{1+(f')^2}\dd x
+ \le (b-A)+\int_A^b(p'+q')\dd x
+ \le (b-A)+p(b)-p(A)+q(b)-q(A).
+\]
+Both wall contributions are finite. Adding the face length $u_A-\ell_A$ gives $\mu\{X\le b\}<\infty$.
+
+\step{Null sets in the parameter and the plane.} Fix a Borel $C\subset\partial D$ with $\mu(C)=0$. Write $N_i=E_i\cap\alpha_i^{-1}(C)$. Since $v_i\ge1$, the chart formula gives $|N_i|\le\mu(C)=0$ for each $i$. Decompose the target as
+\[
+ C\cap S=\bigcup_i\alpha_i(N_i),\qquad
+ C\setminus S\subset\bigcup_{i=\pm}\alpha_i\big((A,\infty)\setminus E_i\big)
+                \ \cup\ \{(A,\ell_A),(A,u_A)\}.
+\]
+Bounded variation gives $|(A,\infty)\setminus E_\pm|=0$ on taking a countable cover by compact interior intervals. The locally Lipschitz graph maps and the isometric face map send these null parameter sets to $\mathcal H^1$-null sets in the product metric. The endpoints are null as well. Since $\|v\|_\infty\le\|v\|_2\le\sqrt2\|v\|_\infty$, also $\mathcal H^1_{\rm Eucl}(C)=0$.
+In particular $\mathcal H^1_{\rm Eucl}(C)>0$ implies $\mu(C)>0$. When $I_g=\infty$, the fixed-target assertion proved on page~\pageref{physical-hits} therefore gives arbitrarily late hits of each such $C$ almost surely from every admissible start.
+\route{\src{GraphPatches}, \src{GraphArclength}, \src{GraphBands}, \src{GraphPhysicalClassification}}
+
+\pg{Null targets and terminal directions}{null}
+We need two assurances about a single launch. A corner or nondifferentiability point must have zero landing probability from an arbitrary source. In the recurrent regimes we must also exclude flights that never land. Section~\ref{surface} gives $\mu(\partial D\setminus S)=0$ and the plane null-set estimate needed for the first assertion.
+ 
+\step{A finite first landing has an absolutely continuous law.} Fix a source $z$ and a $\mu$-null target $N$. In the regular charts $N$ has zero one-dimensional Hausdorff measure, and the exceptional part does too by the preceding graph argument. Away from the vertical through $z$, an angle aimed at $w$ has the form
+\[
+ \arctan\frac{w_2-z_2}{w_1-z_1}+j\pi,\qquad j\in\mathbb Z .
+\]
+Each map is locally Lipschitz there. Its image of $N$ is null, by a countable local cover. The vertical line contributes only countably many polar angles. A return to the source in one positive straight flight is impossible. For a regular cosine reflection the angular coordinate may instead be written $\arcsin(\tau\cdot(w-z)/|w-z|)$. Away from $w=z$ the argument $\sigma=\tau\cdot(w-z)/|w-z|$ is smooth. Off tangency $|\sigma|<1$, so $(\arcsin)'(\sigma)=(1-\sigma^2)^{-1/2}$ is locally bounded there. The two tangent angles have zero cosine mass. Consequently every admissible first law and every regular transition assign zero probability to a finite landing in $N$.
+ 
+\step{When can a flight last forever?} A ray with $v_x<0$ reaches $x=A$ in finite time or points outside at once. A vertical interior ray is excluded by finiteness of the section (at $A$ it cannot enter). Thus a terminal direction must have $v_x>0$. If $s_j\to\infty$ with $g(s_j)/s_j\to0$, any two terminal slopes $m_1,m_2$ from $z=(x_0,y_0)$ satisfy
+\[
+ |m_1-m_2|\le\frac{2g(s_j)}{s_j-x_0}\longrightarrow0.
+\]
+If a terminal polar angle $\alpha_0$ exists, every other such $\alpha$ has the same slope and positive horizontal component. Thus $\sin\alpha\cos\alpha_0=\sin\alpha_0\cos\alpha$, so $\sin(\alpha-\alpha_0)=0$ and $\alpha\in\alpha_0+\pi\mathbb Z$. This countable set has zero mass under any absolutely continuous angle law, also after rotation or reflection to the inward frame. Conditioning at each collision and taking a countable union excludes terminal flights for the whole path. Such a sequence of sections exists when $\liminf g(x)/x=0$. If $J_g=\infty$, choose $s_j\ge a+j$ with $g(s_j)/s_j<1/j$ for each integer $j\ge1$. Failure for one $j$ would give $g(x)\ge x/j$ on that tail, hence
+\[
+ \int_{a+j}^\infty g(x)^{-2}\dd x\le j^2\int_{a+j}^\infty x^{-2}\dd x
+ =j^2/(a+j)<\infty .
+\]
+Local integrability gives the contradiction. Since $I_g\le J_g$, the same sequence exists when $I_g=\infty$.
+\route{\src{AngularNull}, \src{GraphArclength}, \src{TerminalRays}, \src{GraphFirstLaunch}}
+
+\pg{The first law and the kernel for later steps}{chain}
+Each record is a live boundary point, an infinite flight's source and velocity, or a zero-length stop. Both types of stop are absorbing. Admissibility at launch and inward entry at regular collisions give zero-length stops probability zero.
+
+The first record after launch has law $\Lambda_z$ under $\nu$. Later transitions use $\widehat P$, with fresh cosine angles at regular live states. Its rows at singular points are measurable. Almost surely no finite landing after launch is singular (Section~\ref{null}). For $v_\alpha=(\cos\alpha,\sin\alpha)$ and a Borel target $H\subset S$,
+\[
+ \Lambda_z(\mathrm{live}(H))
+ =\int\one_{\{0<T(z,v_\alpha)<\infty\}}
+          \one_H(z+T(z,v_\alpha)v_\alpha)\,\nu(\dd\alpha),
+\]
+where the endpoint is evaluated on the finite-flight event. For Borel $H\subset\partial D$, the live row $P(w,H)=\widehat P(\mathrm{live}(w),\mathrm{live}(H))$ has mass at most one.
+
+\step{The joint law and conditioning.} Fix the first sampled record $r$. For the $\widehat P$-chain started at $Y_0=r$, write $H_j=(Y_0,\ldots,Y_j)$ and let $\xi_j^r$ be its law. The trajectory measure extends a finite history $h$ by the row at its last record $h(j)$. Thus for $j\ge0$
+\begin{equation}\label{historyjoint}
+ \operatorname{Law}_r(H_j,Y_{j+1})(\dd h,\dd y)
+   =\xi_j^r(\dd h)\,\widehat P(h(j),\dd y).
+\end{equation}
+On a measurable rectangle $U\times V$ this gives $\int_U\widehat P(h(j),V)\,\xi_j^r(\dd h)$. For nonnegative measurable $G,f$, integrating their product in \eqref{historyjoint} gives
+\[
+ \mathbb E_r[G(H_j)f(Y_{j+1})]
+   =\mathbb E_r[G(H_j)\,\widehat P f(Y_j)].
+\]
+Prepend $\omega_0=\mathrm{live}(z)$ and set $\omega_{i+1}=Y_i$. Apply the identity with $j=n-1$ and $G_z(h)=G(\omega_0,h)$, then integrate in $r$ against $\Lambda_z$. For $n\ge1$ and $h_n=(\omega_0,\ldots,\omega_n)$ this yields
+\[
+ \mathbb E[G(h_n)f(\omega_{n+1})]
+ =\mathbb E\!\left[G(h_n)\int f(y)\widehat P(\omega_n,\dd y)\right].
+\]
+At $n=0$ the next record has the prescribed law $\Lambda_z$.
+
+Write $\lambda_z(H)=\Lambda_z(\mathrm{live}(H))$ for the finite-landing law. Restricting subsequent states to be live gives, by induction,
+\[
+ \Pp(\omega_{j+1}\in\mathrm{live}(H))=\int_S (P^j\one_H)(w)\,\lambda_z(\dd w)
+ \qquad(j\ge0).
+\]
+At $j=0$ both sides equal $\lambda_z(H)$. Each further step integrates the live row from the last landing. Finite landings lie in $S$ almost surely, and absorbed records contribute zero.
+\route{\src{FlightProcess}, \src{FirstLaunch}, \src{HittingLaw}, \src{GraphStoppedPath}, \src{StoppedOccupation}}
+\pg{The angular Jacobian at a visible landing}{jac}
+Two distinct boundary points $z,w$ form a visible pair if $(1-\lambda)z+\lambda w\in D$ for every $0<\lambda<1$. Traveling from one endpoint along their chord therefore gives the other as its first hit. Parametrize the source and target locally by $z=\alpha(s)$ and $w=\beta(t)$. At differentiability points put
+\[
+ a=\alpha'(s),\quad b=\beta'(t),\quad d=\beta(t)-\alpha(s),\quad r=|d|.
+\]
+Both velocities are nonzero for our graph and face charts. Fix the source. With unit tangent $a/|a|$, the tangential component of the launch direction is
+\[
+ \sigma(t)=\frac{a\cdot d}{|a|r}=\sin\theta,\qquad
+ \tfrac12\cos\theta\,\dd\theta=\tfrac12\,\dd\sigma .
+\]
+This coordinate turns the source law into a constant density. It remains to find the length of the image of the target patch in this coordinate.
+ 
+\step{Differentiate in the chart coordinates.} Since $(r^2)'=2d\cdot b$ and $r'=(d\cdot b)/r$,
+\begin{align*}
+ |a|\sigma'(t)
+ &=\frac{a\cdot b}{r}-\frac{(a\cdot d)(d\cdot b)}{r^3}\\
+ &=\frac{(a\cdot b)|d|^2-(a\cdot d)(b\cdot d)}{r^3}
+ =\frac{\det(a,d)\det(b,d)}{r^3}.
+\end{align*}
+To check the last equality, write $d=(d_1,d_2)$ in the chart coordinates. The numerator expands as
+\begin{align*}
+ &(a_1b_1+a_2b_2)(d_1^2+d_2^2)-(a_1d_1+a_2d_2)(b_1d_1+b_2d_2)\\
+ &\quad=a_1b_1d_2^2-(a_1b_2+a_2b_1)d_1d_2+a_2b_2d_1^2\\
+ &\quad=(a_1d_2-a_2d_1)(b_1d_2-b_2d_1)=\det(a,d)\det(b,d).
+\end{align*}
+ 
+\step{The factors carried by one chord.} Define the angular density in the target parameter by $|\sigma'(t)|/2$. Multiplying it by the source speed $|a|$ cancels the normalization in the differential of $\sigma$. The proposed local density with respect to the two horizontal or vertical parameters is therefore
+\[
+ \one_{\rm vis}\frac{|\det(a,d)\det(b,d)|}{2r^3}\,\dd s\,\dd t .
+\]
+Both determinants can be read geometrically. Each divided by the speed of its tangent is the magnitude of the component of $d$ normal to that tangent. In particular a chord tangent at the target gives zero angular Jacobian. To turn the displayed expression into an exact probability for finite landings, one still has to justify that a visible endpoint is counted once. Section~\ref{window} does this on an arbitrary measurable target patch. The result also applies to the artificial opening used in Section~\ref{cross}.
+\route{\src{VisibleArc}, \src{PatchFlux}, \src{FinitePatchFlux}}
+
+\pg{The measurable set in the change of variables}{window}
+Fix a regular source parameter $s$ and a Borel set $B$ of regular target parameters on another chart or the same chart. Use $z=\alpha(s)$, $v=\alpha'(s)$ and put
+\[
+ E=\{t\in B:\beta(t)\ne z,\ (1-\lambda)z+\lambda\beta(t)\in D
+                         \text{ for all }0<\lambda<1\}.
+\]
+For every rational pair $0<p<q<1$, requiring the chord over $[p,q]$ to lie in $D$ is an open condition on its endpoints, by compactness. These intervals cover $(0,1)$. Intersect the countably many conditions, remove the diagonal and pull back by the Borel target chart to obtain the measurable set $E$ inside $B$.
+
+\step{The inward sign at the source.} For $t\in E$ let $e=(\beta(t)-z)/|\beta(t)-z|$. If $z=(x,u(x))$, visibility gives $F(h)=u(x+he_x)-u(x)-he_y>0$ for small $h>0$. Since $F(0)=0$,
+\[
+ 0\le\lim_{h\downarrow0}F(h)/h=u'(x)e_x-e_y
+   =\sqrt{1+u'(x)^2}\,(e\cdot n).
+\]
+Below, the gap $\ell(x)+he_y-\ell(x+he_x)$ gives $e_y-\ell'(x)e_x\ge0$. On the left face a visible chord enters $x>A$, so $e\cdot n=e_x>0$. Thus in each chart $e\cdot n\ge0$, including a tangent side direction.
+
+\step{Recover the first endpoint.} With unit tangent $\tau$, $\sigma(t)=e\cdot\tau$ and $|e|=1$, the sign just proved gives
+\[
+ e\cdot n=\sqrt{1-\sigma(t)^2},\qquad
+ e=\sigma(t)\tau+\sqrt{1-\sigma(t)^2}\,n .
+\]
+Equal values of $\sigma$ give the same ray. Its open chord stays in $D$ up to $\beta(t)\in\partial D$, so $\beta(t)$ is its unique first endpoint. Injectivity of $\beta$ gives injectivity of $\sigma$ on $E$, including tangent directions. Conversely, a positive finite landing in the patch gives a parameter in $E$. On $J=(-\pi/2,\pi/2)$ the launch angle is $\theta(t)=\arcsin\sigma(t)$, so the launch event there is exactly $\theta(E)\cap J$. The two tangent angles and zero-length launches have zero cosine probability.
+
+On $E$ the map $\sigma$ is differentiable along the chart. The image sets are measurable (the injective Borel image theorem applies to these real Borel spaces). Apply the area formula to $\sigma$ on $E$, denoting ordinary length on the real line by $|\cdot|$. For the finite-landing row and this regular chart,
+\begin{align*}
+ |v|P(z,\beta(B))&=|v|\int_{\theta(E)}\tfrac12\cos\theta\,\dd\theta
+     =\tfrac{|v|}{2}|\sin(\theta(E))|\\
+ &=\tfrac{|v|}{2}|\sigma(E)|
+   =\tfrac{|v|}{2}\int_E|\sigma'(t)|\dd t\\
+ &=\int_B \one_E(t)
+       \frac{|\det(v,d)\det(\beta'(t),d)|}{2|d|^3}\dd t ,
+ \qquad d=\beta(t)-z .
+\end{align*}
+Take the integrand to be zero outside $E$. For any Borel $H\subset\partial D$ apply the formula with $B=E_j\cap\beta_j^{-1}(H)$ in each target chart $j$. Their images are disjoint and $P(z,\partial D\setminus S)=0$. The sum therefore gives $|v|P(z,H)$ for every $H$, an equality of measures for this fixed source. Integrate $w\mapsto\psi(z,w)\ge0$ in that equality by simple-function approximation. Integrating over the source parameter and summing its charts gives the pair formula for every nonnegative measurable $\psi$ by Tonelli.
+\route{\src{GraphPatches}, \src{VisibleFlights}, \src{FinitePatchFlux}, \src{BoundaryCharts}}
+
+\pg{A density with respect to boundary arclength}{recip}
+Let $P(z,C)$ denote the probability that a cosine flight from $z\in S$ lands in $C\subset S$. A flight with no finite landing contributes zero. Write
+\[
+ k(z)=1-P(z,S),\qquad Q(\dd z,\dd w)=\mu(\dd z)P(z,\dd w).
+\]
+The null-set and entry statements on pages~\pageref{model}--\pageref{null} show that $k(z)$ is exactly the terminal-flight probability at a regular point.
+ 
+\step{Remove both chart speeds.} Apply the inward sign on page~\pageref{window} to the chord at $z$ and to the reversed chord at $w$. Both normal components are nonnegative. Rotating a unit tangent by a right angle gives the absolute determinant formula at each end,
+\[
+ n_z\cdot e=\frac{|\det(a,d)|}{|a|r},\qquad
+ n_w\cdot(-e)=\frac{|\det(b,d)|}{|b|r}.
+\]
+Define $\kappa$ on the whole of $\partial D\times\partial D$. Write $(z,w)_{\rm seg}$ for the open line segment between distinct points $z,w$. Set
+\[
+ \kappa(z,w)=
+ \begin{cases}
+ \dfrac{(n_z\cdot e)(n_w\cdot(-e))}{2r},
+     & z,w\in S,\quad z\ne w,\quad (z,w)_{\rm seg}\subset D,\\[4pt]
+ 0,  & \text{otherwise}.
+ \end{cases}
+\]
+The first case is Borel by Section~\ref{window}. The normal is Borel on each regular chart, as its components are obtained by normalizing the tangent of Section~\ref{surface} and choosing the inward sign. There $r=|w-z|>0$ and $e=(w-z)/r$ are measurable. Extension by zero therefore makes $\kappa$ measurable on all pairs. Multiplying by the chart speeds on visible regular pairs gives
+\[
+ |a||b|\kappa(z,w)=\frac{|\det(a,d)\det(b,d)|}{2r^3}.
+\]
+Hence the chart formula of Sections~\ref{jac}--\ref{window} agrees with $\kappa\,\dd\mu\,\dd\mu$ on each of the nine ordered chart pairs. Their disjoint images cover $S\times S$. The complement of $S$ is $\mu$-null and has zero finite-landing probability from each regular source. Summing the identities for a nonnegative measurable $\psi$ gives
+\[
+ \iint\psi\,\dd Q=\iint\psi(z,w)\kappa(z,w)\,\mu(\dd z)\mu(\dd w).
+\]
+Initial bands exhaust the boundary and have finite arclength. The product measure is therefore $\sigma$-finite and $\dd Q/\dd(\mu\otimes\mu)=\kappa$ holds $(\mu\otimes\mu)$-almost everywhere. Tangencies have zero density in this formula.
+ 
+\step{Reciprocity.} Under $(z,w)\mapsto(w,z)$ the chord is still visible, $r$ is unchanged and the two factors exchange places. Thus $Q$ is symmetric. For a measurable $C\subset S$ its two marginal measures satisfy
+\[
+ Q(C\times S)=\int_C(1-k)\dd\mu=Q(S\times C).
+\]
+The factor $1-k$ matters on channels admitting a positive set of directions of infinite flight. Symmetry applies to the arclength-weighted flux.
+\route{\src{NormalDensity}, \src{GraphBalance}, \src{GraphChordFlux}}
+
+\pg{Which energy is being estimated?}{energy}
+For a measurable real function $f$ the \emph{finite-flight energy} is the nonnegative extended integral
+\[
+ \E_0(f)=\tfrac12\iint(f(z)-f(w))^2\,Q(\dd z,\dd w)\ \in[0,\infty].
+\]
+A second expression will be used for integrable tests with $0\le f\le1$:
+\[
+ Pf(z)=\int f(w)P(z,\dd w),\qquad
+ \E(f)=\int f(z)\bigl(f(z)-Pf(z)\bigr)\,\mu(\dd z).
+\]
+Since $0\le Pf\le1$, the absolute value of the last integrand is bounded by $f$. We can expand the square without taking differences of infinite numbers in this class.
+ 
+\step{The calculation.} Set $F(z,w)=f(z)(f(z)-f(w))$. From the marginal formula,
+\[
+ \iint|F|\dd Q\le\int f(z)(1-k(z))\mu(\dd z)\le\int f\dd\mu<\infty .
+\]
+The same holds after interchanging the arguments. Addition gives
+\begin{align*}
+ F(z,w)+F(w,z)&=(f(z)-f(w))^2,\\
+ \E_0(f)&=\iint F(z,w)\,Q(\dd z,\dd w)\\
+ &=\int \{f(z)^2(1-k(z))-f(z)Pf(z)\}\,\mu(\dd z).
+\end{align*}
+Rearranging yields the identity
+\begin{equation}\label{split}
+ \boxed{\quad \E(f)=\E_0(f)+\int k(z)f(z)^2\,\mu(\dd z).\quad}
+\end{equation}
+If the cemetery state has value zero, the last term is the loss attached to an infinite flight. It is nonnegative, giving $\E_0(f)\le\E(f)$. If $P1=1$ almost everywhere, it vanishes.
+ 
+\step{Where the identity enters.} For escape, Section~\ref{pot} applies \eqref{split} to a band-supported potential $p_n$. The positive floor for $\E_0(p_n)$ then bounds $\int_B(1-Pp_n)\dd\mu$ from below. For recurrence, Sections~\ref{row}--\ref{avoid} estimate $\E_0(U_n)$ and $\E_0(U_nq)$ directly. Mass one makes the regular rows stochastic and cancels the harmonic terms in the estimate for $U_nq$. Fatou's lemma then applies to the nonnegative square defining $\E_0(q)$.
+\route{\src{FlightEnergy}, \src{KilledEnergy}}
+
+\pg{Communication on a pair of wall intervals}{comm}
+Suppose $q(z)=q(w)$ for $Q$-almost every finite flight, with $q$ measurable. Fix $x_0>A$, put $g_0=g(x_0)>0$, and take a neighborhood where both walls are $L$-Lipschitz. Choose $U=(x_0-r,x_0+r)$ inside it, with $2Lr<g_0$. For $s,t\in U$,
+\[
+ H=u(s)-\ell(t)\ge 2g_0-L|s-x_0|-L|t-x_0|>g_0>L|s-t|.
+\]
+From the upper endpoint at $s$ to the lower one at $t$ put $d=t-s$ and $x_\lambda=s+\lambda d$. The height on the chord is $y_\lambda=u(s)-\lambda H$. For $0<\lambda<1$,
+\begin{align*}
+ u(x_\lambda)-y_\lambda
+   &\ge\lambda(H-L|d|)>0,\\
+ y_\lambda-\ell(x_\lambda)
+   &\ge(1-\lambda)(H-L|d|)>0.
+\end{align*}
+At regular endpoints both incidence factors are strictly positive since each graph slope has magnitude at most $L$. Thus the chart density is positive for Lebesgue-almost every $(s,t)\in U^2$.
+ 
+\step{Change from flight measure to horizontal coordinates.} Write $q_+(s)=q(s,u(s))$ and $q_-(t)=q(t,\ell(t))$. In formal chart integrals each trace evaluates $q$ at the graph point on the regular parameter set and at a fixed boundary point elsewhere. By Section~\ref{surface} each representative agrees with the displayed trace for Lebesgue-almost every parameter $x>A$. On $U^2$ let $j(s,t)$ be the upper-to-lower density from Section~\ref{window}, extended by zero at exceptional parameters. Put $N=\{(s,t)\in U^2:q_+(s)\ne q_-(t)\}$. The chart formula and the flight hypothesis give
+\[
+ 0\le\int_{U^2}\one_N(s,t)j(s,t)\dd s\dd t
+ \le Q\{(z,w):q(z)\ne q(w)\}=0 .
+\]
+The integrand is nonnegative. By Tonelli its integral in $t$ is zero for almost every $s$. For each such $s$, $\one_N(s,t)j(s,t)=0$ for almost every $t$. Since $j>0$ almost everywhere on $U^2$, $\one_N=0$ almost everywhere there. Thus $N$ has planar measure zero.
+
+\step{Find one constant on both intervals.} By Fubini, for almost every $s\in U$ the set $N_s=\{t\in U:(s,t)\in N\}$ has length zero. Choose one such $s_0$ and put $c_U=q_+(s_0)$. Then $q_-(t)=c_U$ outside $N_{s_0}$. For every $s$ with $|N_s|=0$, the interval $U$ has positive length, so there is a $t$ outside $N_s\cup N_{s_0}$. At that $t$,
+\[
+ q_+(s)=q_-(t)=q_+(s_0)=c_U .
+\]
+Thus each trace equals $c_U$ almost everywhere on $U$.
+\route{\src{GraphCommunication}, \src{BoundaryCharts}}
+ 
+\pg{A common value on the sides and the left face}{comm-global}
+Cover $(A,\infty)$ by the open intervals $U$ of Section~\ref{comm}. If $U\cap U'$ is nonempty, it has positive length. We may choose $s$ there outside the exceptional sets for both upper traces. Then $c_U=q_+(s)=c_{U'}$. The value attached to any point by one of its intervals is therefore well defined and locally constant. Connectedness makes it a single number $c$. A countable subcover makes the union of the exceptional sets null. Both traces equal $c$ almost everywhere on the half-line. The chart formula for $\mu$ gives the same conclusion on the two sides with respect to arclength.
+
+\step{Reach a side from the face.} Fix $z=(A,h)$ with $\ell_A<h<u_A$ and choose $A<r<b$. Set $\theta_0=\arctan((u(r)-h)/(r-A))$. For $\theta_0<\theta<\pi/2$ the endpoint limits give entry for a positive time and $\cos\theta>0$. At time $T_r=(r-A)/\cos\theta$ the continued ray has height
+\[
+ h+(r-A)\tan\theta>h+(r-A)\tan\theta_0=u(r).
+\]
+Its first exit therefore occurs at some $0<T\le T_r$. The horizontal coordinate there satisfies $A<A+T\cos\theta\le r<b$. Writing $B=\{A<X<b\}$ on the boundary gives
+\[
+ P(z,B)\ge\tfrac12\int_{\theta_0}^{\pi/2}\cos\theta\dd\theta
+          =\tfrac12(1-\sin\theta_0)>0 .
+\]
+
+\step{Transfer the side value to the source.} The set $\{w\in B:q(w)\ne c\}$ has zero arclength. Absolute continuity gives it zero $P(z,\cdot)$-mass. Also, for $\mu$-almost every source $z$, flight-pair equality gives $q(w)=q(z)$ for $P(z,\cdot)$-almost every $w$. For each such face source, both equalities hold together on a set of landings in $B$ of mass $P(z,B)>0$. Hence $q(z)=c$. A point face has zero arclength. We have proved $q=c$ $\mu$-almost everywhere on the whole boundary.
+\route{\src{GraphCommunication}, \src{GraphFaceReturn}}
+
+\pg{Cells whose lengths track the local width}{cells}
+Fix $a$ in the common Lipschitz tail. The following construction works whether or not a width integral is finite. Define
+\[
+ \delta=\frac1{16(1+M)},\quad x_0=a,\quad
+ g_i=g(x_i),\quad x_{i+1}=x_i+\delta g_i,\quad U_i=(x_i,x_{i+1}).
+\]
+Since $g_i>0$, the sequence increases. If its limit were finite, say $x_* \ge a$, continuity would give $x_{i+1}-x_i\to\delta g(x_*)>0$, contradicting convergence. Hence the cells cover the tail up to their endpoints.
+ 
+\step{Width comparison.} On $\overline U_i$, $|g(s)-g_i|\le M\delta g_i\le g_i/16$. In particular $g_i/2\le g(s)\le2g_i$ there. Two useful consequences are
+\begin{align}
+ \int_{U_i}g(s)^{-2}\dd s&\ge\frac{\delta g_i}{4g_i^2}
+                        =\frac{\delta}{4g_i},\label{cellres}\\
+ x_{i+2}-x_i&=\delta(g_i+g_{i+1})\le3\delta g_i.\label{twocell}
+\end{align}
+When $J_g<\infty$, summation gives $0<\sum_i g_i^{-1}\le4J_g/\delta<\infty$. This is the resistance sum needed to make a total change of one cost positive energy.
+ 
+\step{All nearby opposite pairs are visible.} For $s,t\in(x_i,x_{i+2})$, write $d=t-s$ and $H=u(s)-\ell(t)$. By \eqref{twocell},
+\[
+ |H-2g_i|\le |u(s)-u(x_i)|+|\ell(t)-\ell(x_i)|
+ \le6M\delta g_i,\qquad M|d|\le3M\delta g_i.
+\]
+Thus $H-M|d|\ge(2-9/16)g_i\ge g_i$. The two inequalities on page~\pageref{comm} therefore place the open chord inside $D$. Moreover $|d|\le3\delta g_i\le g_i$ and $0<H\le(2+6M\delta)g_i\le3g_i$, so
+\[
+ \sqrt{d^2+H^2}\le \sqrt{g_i^2+(3g_i)^2}=\sqrt{10}\,g_i\le4g_i .
+\]
+These estimates use a Lipschitz bound at the scale of a cell. They allow the slopes to change sign or oscillate there. The same grid will be used to construct a recurrent channel of any prescribed realizable width.
+\route{\src{TailCells}, \src{GraphGeometry}, \src{GraphEnergyFloor}}
+
+\pg{From chord densities to adjacent cell means}{means}
+For a regular upper point at $s$ and lower point at $t$, the chord vector is $(d,-H)$. The two tangents are $(1,u'(s))$ and $(1,\ell'(t))$. Their determinants with the chord are $-H-du'(s)$ and $-H-d\ell'(t)$. On the cells of Section~\ref{cells}, both absolute values are at least $H-M|d|\ge g_i$. The density with respect to $\dd s\,\dd t$ therefore satisfies
+\[
+ j(s,t)=\frac{(H+du'(s))(H+d\ell'(t))}
+                {2(d^2+H^2)^{3/2}}
+       \ \ge\ \frac{g_i^2}{2(4g_i)^3}=\frac1{128g_i}.
+\]
+The reversed choice of sides has the same bound, using $j(t,s)$. This lower bound is in horizontal coordinates, with both arclength speeds already included.
+ 
+For measurable $0\le f\le1$ use the wall traces of Section~\ref{comm}. Put $v=(f_++f_-)/2$ and $m_i=|U_i|^{-1}\int_{U_i}v$. Boundedness gives $v\in L^2(U_i)$, since $|U_i|=\delta g_i<\infty$. At $(s,t)\in U_i\times U_{i+1}$ put
+\[
+ d_1=f_+(s)-f_-(t),\qquad d_2=f_-(s)-f_+(t).
+\]
+Their mean is $v(s)-v(t)$, so $(d_1^2+d_2^2)/2\ge(v(s)-v(t))^2$. Define $E_i$ by integrating $\max(0,[j(s,t)d_1^2+j(t,s)d_2^2]/2)$ on the rectangle. Both densities are positive almost everywhere there, so the half-sum and its positive part have the same integral. Hence
+\[
+ E_i\ \ge\ \frac1{128g_i}\int_{U_i}\int_{U_{i+1}}
+                  (v(s)-v(t))^2\dd t\dd s .
+\]
+For an interval $J$ with $0<|J|<\infty$, a real $v\in L^2(J)$ and $c\in\R$, write $\bar v_J=|J|^{-1}\int_J v$. Expanding $(v-c)^2$ about $\bar v_J$ gives
+\begin{equation}\label{meancenter}
+ \int_J(v-c)^2=\int_J(v-\bar v_J)^2+|J|(\bar v_J-c)^2 .
+\end{equation}
+The cross term vanishes since $\int_J(v-\bar v_J)=0$. First fix $s$ and discard the variance on $U_{i+1}$. Then integrate in $s$ and discard the variance on $U_i$. The bounds are
+\begin{align*}
+ \int_{U_{i+1}}(v(s)-v(t))^2\dd t
+ &\ge |U_{i+1}|(v(s)-m_{i+1})^2,\\
+ \int_{U_i}(v(s)-m_{i+1})^2\dd s
+ &\ge |U_i|(m_i-m_{i+1})^2 .
+\end{align*}
+Now $|U_i|=\delta g_i$ and $|U_{i+1}|\ge\delta g_i/2$, so
+\[
+ E_i\ge\frac{|U_i||U_{i+1}|}{128g_i}(m_i-m_{i+1})^2
+ \ \ge\ \frac{\delta^2}{256}g_i(m_i-m_{i+1})^2 .
+\]
+Let $D(s,t)$ be the sum of both ordered squared jumps times their visible-flight densities, extended by zero outside the regular chart pairs. Positivity and disjointness of the $U_i$ give
+\[
+ \sum_i E_i\le\sum_i\int_{U_i}\!\int_{\R}D(s,t)\dd t\dd s
+ =\int_{\bigcup_i U_i}\!\int_{\R}D(s,t)\dd t\dd s
+ \le4\E_0(f).
+\]
+Indeed, enlarging $U_{i+1}$ to $\R$ and dropping the factor $1/2$ bounds $E_i$ by its row integral. Each ordering contributes at most the full square integral $2\E_0(f)$.
+\route{\src{AdjacentMeans}, \src{AdjacentCellEnergy}, \src{GraphEnergyFloor}}
+
+\pg{A positive floor and potentials on increasing bands}{pot}
+Take $B=\{z\in\partial D:X(z)\le b\}$ with $b=x_1$. Suppose a measurable $f:\partial D\to[0,1]$ equals one on $B$ and vanishes sufficiently far right. On $U_0$ the two chart traces equal one almost everywhere by Section~\ref{comm}, giving $m_0=|U_0|^{-1}\int_{U_0}1\,\dd x=1$. Choose $x_j$ beyond the support of $f$. Both traces vanish almost everywhere on $U_j$, so $m_j=0$. From Section~\ref{means} and Cauchy--Schwarz,
+\begin{align*}
+ 1&=\left(\sum_{i<j}g_i^{-1/2}\,g_i^{1/2}(m_i-m_{i+1})\right)^2\\
+ &\le\left(\sum_i g_i^{-1}\right)\sum_{i<j}g_i(m_i-m_{i+1})^2
+ \le \left(\sum_i g_i^{-1}\right)\frac{1024}{\delta^2}\E_0(f).
+\end{align*}
+For $J_g<\infty$, Section~\ref{cells} gives $0<S_g=\sum_i g_i^{-1}<\infty$. Multiplication by $\delta^2/(256S_g)$ yields $\delta_0:=\delta^2/(256S_g)\le4\E_0(f)$. Thus $\eta=\delta_0/4>0$ works for every cutoff range. The convex-tail proof will supply another floor at this same step.
+ 
+\step{Construct the potentials.} Set $R_n=b+n+1$, $D_n=\{X\le R_n\}$ in $\partial D$, and, for $0\le v\le1$, define
+\[
+ T_nv=\one_B+\one_{D_n\setminus B}Pv,\quad
+ v_{n,0}=0,\quad v_{n,m+1}=T_n v_{n,m},\quad
+ p_n=\lim_{m\to\infty}v_{n,m}.
+\]
+Positivity of $P$ gives $0\le v_{n,m}\le v_{n,m+1}$ by induction starting at $0$. The upper bound $1$ follows from $P1\le1$ and the disjoint supports of the summands in $T_n$. Monotone convergence in each row gives $Pp_n=\lim_m Pv_{n,m}$ and therefore
+\[
+ p_n=1\ \hbox{on }B,\qquad p_n=Pp_n\ \hbox{on }D_n\setminus B,\qquad
+ p_n=0\ \hbox{outside }D_n .
+\]
+In particular $\int p_n\dd\mu\le\mu(D_n)<\infty$. These are legitimate tests for \eqref{split}. The integrand $p_n(p_n-Pp_n)$ vanishes outside $B$ by the last two equalities. On $B$ it is $1-Pp_n$. Hence
+\begin{equation}\label{bandfloor}
+ \eta\le\E_0(p_n)\le\E(p_n)=\int_B(1-Pp_n)\dd\mu .
+\end{equation}
+The middle inequality retains any mass lost to a terminal ray. Discarding it when lower-bounding $\E(p_n)$ is legitimate even in a channel with a cone of terminal directions.
+\route{\src{GraphCapacity}, \src{SubkernelPotential}, \src{CapacityTransience}}
+\pg{The limiting loss and its Green potential}{green}
+Enlarging $D_n$ can only increase $T_nv$ for $v\ge0$. Comparing iterates gives $p_n\uparrow h\le1$ with $h=1$ on $B$. At every $z\notin B$ we eventually have $z\in D_n\setminus B$, hence
+\[
+ h(z)=\lim_n p_n(z)=\lim_n Pp_n(z)=Ph(z).
+\]
+Set $e=h-Ph$. Then $e=0$ off $B$ while $e=1-Ph\ge0$ on $B$. Suppose $\mu\{e>0\}=0$. Then $Pp_n\uparrow Ph=1$ almost everywhere on $B$. Since $\mu(B)<\infty$, dominated convergence in \eqref{bandfloor} would give
+\[
+ 0=\lim_n\int_B(1-Pp_n)\dd\mu\ge\eta>0 .
+\]
+Thus $\{e>0\}$ has positive measure. This is the place where a bound independent of the outer endpoint $R_n$ is essential.
+ 
+\step{Construct the Green operator.} For nonnegative measurable $v$ use extended nonnegative integrals and put $Gv=\sum_{j=0}^\infty P^jv$, where $P^0v=v$. The partial sums $s_m=\sum_{j<m}P^je$ obey $s_0=0$ and $s_{m+1}=e+Ps_m$. Since $e+Ph=h$, induction gives $s_m\le h$ and thus $Ge\le1$.
+ 
+\step{Move the iterates across an integral.} For nonnegative measurable $f,v$ use $0\cdot\infty=0$ in the extended integral. Symmetry and Tonelli give
+\[
+ \int f\,Pv\dd\mu
+ =\iint f(z)v(w)Q(\dd z,\dd w)
+ =\int v\,Pf\dd\mu .
+\]
+At $j=0$ symmetry is $\int fv=\int vf$. If it holds at $j$, the one-step identity followed by the induction hypothesis gives
+\[
+ \int fP^{j+1}v\dd\mu=\int (Pf)P^jv\dd\mu
+ =\int vP^j(Pf)\dd\mu=\int vP^{j+1}f\dd\mu .
+\] Fix any Borel $V\subset\partial D$ with $\mu(V)<\infty$, and set $F=G\one_V$. Summing the resulting nonnegative terms with $f=e$, $v=\one_V$ yields
+\begin{equation}\label{greenmass}
+ \int eF\dd\mu
+ =\sum_{j=0}^{\infty}\int eP^j\one_V\dd\mu
+ =\int_V Ge\dd\mu\le \mu(V)<\infty .
+\end{equation}
+
+\route{\src{SubkernelPotential}, \src{GreenOccupation}, \src{CapacityTransience}}
+
+\pg{Propagation of finite occupation}{occupation}
+Still fix the finite-arclength target $V$. Monotone convergence applied to the series for $F$ gives the extended identity
+\[
+ PF=\sum_{j=0}^\infty P^{j+1}\one_V,\qquad F=\one_V+PF .
+\]
+Let $H_\infty=\{z:F(z)=\infty\}$. If $z\notin H_\infty$, then $PF(z)<\infty$. Any positive $P(z,\cdot)$-mass on $H_\infty$ would give $PF(z)\ge K P(z,H_\infty)$ for every $K>0$, a contradiction. Therefore
+\[
+ Q(H_\infty^c\times H_\infty)=\int_{H_\infty^c}P(z,H_\infty)\mu(\dd z)=0 .
+\]
+Symmetry gives $Q(H_\infty\times H_\infty^c)=0$. Thus $\one_{H_\infty}(z)=\one_{H_\infty}(w)$ at almost every flight pair. By Section~\ref{comm-global}, $\one_{H_\infty}=c$ $\mu$-almost everywhere for a constant $c$. Now \eqref{greenmass} gives $eF<\infty$ almost everywhere. Since $\mu\{e>0\}>0$, choose $z$ with $e(z)>0$, $e(z)F(z)<\infty$ and $\one_{H_\infty}(z)=c$. Then $F(z)<\infty$, hence $c=0$. The indicator is therefore zero almost everywhere, giving
+\[
+ \sum_{j=0}^\infty P^j\one_V(z)<\infty\qquad\text{for $\mu$-almost every }z .
+\]
+ 
+\step{Count late visits from a regular cosine start.} Write $A_j=\{\omega_j\in\mathrm{live}(V)\}$ and start at a regular $w$. At $j=0$ its probability is $\one_V(w)$. Conditioning on the next landing gives $\Pp_{w,\mathrm{cos}}(A_{j+1})=P(P^j\one_V)(w)$ by induction, since an absorbed state contributes zero. For $w\notin H_\infty$, the union bound now gives
+\[
+ \Pp_{w,\mathrm{cos}}\!\left(\bigcup_{j\ge m}A_j\right)
+ \le\sum_{j\ge m}P^j\one_V(w)\ \longrightarrow\ 0 .
+\]
+Let $A_\infty=\bigcap_m\bigcup_{j\ge m}A_j$. These unions decrease with $m$, so $\Pp_{w,\mathrm{cos}}(A_\infty)=0$ for each $w\in S\setminus H_\infty$.
+
+\step{Pass to any admissible first launch.} Fix its source $z$ and law $\nu$. The finite-landing law $\lambda_z$ is carried by $S$. Since $\mu(H_\infty)=0$ and $\lambda_z\ll\mu$, also $\lambda_z(H_\infty)=0$, even if $z\in H_\infty$. A terminal first flight gives zero subsequent visits. Removing one index preserves $A_\infty$, so conditioning on a finite first landing gives
+\[
+ \Pp_{z,\nu}(A_\infty)
+ =\int_S\Pp_{w,\mathrm{cos}}(A_\infty)\,\lambda_z(\dd w)
+ \le \lambda_z(H_\infty)=0 .
+\]
+This conclusion concerns the probability of infinitely many visits for the prescribed start.
+\route{\src{GreenOccupation}, \src{StoppedOccupation}, \src{GraphPhysicalEscape}}
+
+\pg{From finitely many visits to escape in physical time}{physical}
+For any integer $j\ge1$ put $V_j=\{z\in\partial D:X(z)\le j\}$. These bands have finite arclength and exhaust $\partial D$. Take the countable intersection of their full-probability events from Section~\ref{occupation}. On this single event, for each $j$ there are at most finitely many collisions in $V_j$.
+ 
+\step{Infinitely many finite flights.} For each real $K$ choose an integer $j>K$. After the last visit to $V_j$ all subsequent $X_n>j>K$. Thus $X_n\to\infty$. The clock identity on page~\pageref{model} and the triangle inequality give
+\[
+ |X_n-X_0|\le\sum_{i<n}|X_{i+1}-X_i|
+ \le\sum_{i<n}|z_{i+1}-z_i|=t_n .
+\]
+Since $X_n\to\infty$, also $t_n\to\infty$. In particular the collision clock cannot accumulate at a finite physical time on this event. For $t_n\le t<t_{n+1}$ interpolation gives
+\[
+ X(t)=(1-\lambda)X_n+\lambda X_{n+1},\qquad
+ \lambda=\frac{t-t_n}{t_{n+1}-t_n}\in[0,1).
+\]
+At $t_{n+1}$ the next segment starts at $X_{n+1}$. Both endpoints eventually exceed $K$. Since the increasing $t_n$ exhaust physical time, $X(t)>K$ for all sufficiently large $t$.
+ 
+\step{A terminal flight.} Write $R(s,y)$ for the measurable relation that, if $y$ is a ray, its origin equals the recorded point of $s$ (the origin itself for a ray). The first launch from $z$ satisfies $R(\mathrm{live}(z),y)$ almost surely. Put $R_s^c=\{y:(s,y)\notin R\}$. Every later row gives $\widehat P(s,R_s^c)=0$: a live row stores its source, and absorbing records repeat. By \eqref{historyjoint}, for each fixed initial record $r$,
+\[
+ \Pp_r\big((Y_j,Y_{j+1})\notin R\big)
+ =\int \widehat P(h(j),R_{h(j)}^c)\,\xi_j^r(\dd h)=0 .
+\]
+Integrate over the first record and take the countable union over $j$. At the first terminal record $k=N+1$, its predecessor is live and its origin is $z_N$. The ray starts at $t_N$ (also for $N=0$), so
+\[
+ X(t)=X_N+(t-t_N)v_x,\qquad t\ge t_N .
+\]
+By Section~\ref{null} $v_x>0$, which again gives $X(t)\to\infty$. These two cases exhaust the paths of the model up to null events. If $\liminf g(x)/x=0$, every launch is almost surely finite and only the first case occurs.
+ 
+\step{A reusable implication.} We have now proved that if some finite band $B$ and $\eta>0$ satisfy the following bound for every measurable test $f$,
+\[
+ \E_0(f)\ge\eta\quad
+ \text{whenever }0\le f\le1,\quad f|_B=1,\quad f=0\ \text{far right},
+\]
+then the physical escape conclusion follows. Section~\ref{pot} establishes this hypothesis from $J_g<\infty$ and hence proves Theorem~1(ii). Section~\ref{block-physical} will establish the same hypothesis when a convex tail is sublinear and $I_g<\infty$.
+\route{\src{StoppedOccupation}, \src{GraphTransience}, \src{PhysicalTime}, \src{GraphPhysicalEscape}}
+
+\pg{Cutting a channel at a vertical opening}{cross}
+For $a\le s<t$ write $W_r=\{r\}\times(\ell(r),u(r))$, $B_s=\{z\in S:X(z)<s\}$. The quantity to bound is
+\[
+ F(s,t)=\int_{B_s}P(z,\{X>t\})\mu(\dd z).
+\]
+It has the units of length. A crossing probability from a specified source is first taken, then integrated against arclength. In particular a bound greater than one is possible.
+ 
+\step{Three comparisons.} In a domain $\Omega$, write $\Phi_\Omega(E,H)$ for the arclength-weighted flux of first landings from $E$ to $H$. Set $D_t=D\cap\{x<t\}$ and $V=\{(x,y):s<x<t\}$. Then
+\begin{equation}\label{flux}
+ F(s,t)\ \le\ \Phi_{D_t}(B_s,W_t)
+       \ =\ \Phi_{D_t}(W_t,B_s)
+       \ \le\ \Phi_V(W_t,W_s).
+\end{equation}
+\step{Cut a flight at its first crossing of $t$.} Let the original flight start at $z\in B_s$ with velocity $v$ and finite landing time $T$, with $X(z+Tv)>t$. Its horizontal coordinate is $X(z)+uv_x$ at time $u$. Thus
+\[
+ v_x>0,\qquad \tau_t=\frac{t-X(z)}{v_x}\in(0,T).
+\]
+For $0<u<\tau_t$ the ray lies in $D_t$. At $\tau_t$ it still lies in $D$ and reaches $x=t$, so its height is in $(\ell(t),u(t))$. The source and its normal are unchanged by the cut. Every direction counted by $F(s,t)$ therefore lands on $W_t$ in $D_t$. Integrating this inclusion against the source arclength gives the first inequality of \eqref{flux}.
+
+\step{Reverse the endpoints in the cut domain.} Denote by $B_{s,i}$ the part of $B_s$ on chart $i\in\{+,-,A\}$. The local landing formula of Section~\ref{window} uses an open domain and two regular charts. Near every source with $X<s$, $D_t$ agrees with $D$. The new chart $y\mapsto(t,y)$ on $W_t$ has tangent $(0,1)$ and inward normal $(-1,0)$. Apply that formula in $D_t$ to $B_{s,i}$ and $W_t$. Swapping the two parameters preserves visibility, length and the product of absolute determinants. Tonelli therefore gives
+\[
+ \Phi_{D_t}(B_{s,i},W_t)=\Phi_{D_t}(W_t,B_{s,i}).
+\]
+The three patches are disjoint. Adding these equalities proves the middle equality of \eqref{flux}.
+\begin{center}
+\setlength{\unitlength}{1pt}\begin{picture}(210,76)(-4,-10)
+\linethickness{.8pt}
+\qbezier(0,45)(5,47)(10,49)\qbezier(10,49)(65,62)(115,50)
+\qbezier(115,50)(157,41)(200,58)
+\qbezier(0,7)(86,0)(135,7)\qbezier(135,7)(165,4)(195,12)
+\qbezier(195,12)(198,13)(200,13)
+\color{black!50}\multiput(68,4)(0,5){11}{\line(0,1){3}}
+\multiput(147,7)(0,5){9}{\line(0,1){3}}
+\color{accent}\linethickness{1.1pt}\put(10,49){\line(5,-1){185}}
+\put(10,49){\circle*{4}}\put(195,12){\circle*{4}}
+\color{black}\put(68,-4){\makebox(0,0){\small$s$}}\put(147,-4){\makebox(0,0){\small$t$}}
+\end{picture}\par
+{\small A finite chord counted by $F(s,t)$. After cutting at $t$, the reversed part of the chord reaches the opening at $s$.}
+\end{center}
+\route{\src{GraphCrossings}, \src{PatchFlux}}
+
+\pg{Directions from the cut face to the opposite opening}{cross-events}
+Fix a point $w=(t,y)\in W_t$. The cut domain $D_t$ and the empty strip $V$ have the same inward normal $(-1,0)$ there. Use the same tangent and the same angle $\theta$ in both domains, and write $\nu_{\rm cos}$ for its cosine law. An inward direction has $v_x<0$.
+
+For each $i\in\{+,-,A\}$ let $H_i(y)$ be the set of angles whose first landing in $D_t$ is finite and belongs to $B_{s,i}$. Let $H_V(y)$ be the set of angles whose first landing in $V$ belongs to $W_s$. These are measurable first-landing events. A given direction has one first endpoint, so $H_i(y)\cap H_j(y)=\varnothing$ for $i\ne j$.
+
+\step{Compare directions before integrating.} If $\theta\in H_i(y)$, let $T$ be its landing time in $D_t$. The endpoint is strictly left of $s$. Hence
+\[
+ t+Tv_x<s<t,\qquad \tau_s=\frac{s-t}{v_x}\in(0,T).
+\]
+The point $w+\tau_s v$ lies inside $D$ since $\tau_s<T$. Its abscissa is $s$, so its height belongs to $(\ell(s),u(s))$. At every earlier positive time $u<\tau_s$ we have $s<t+uv_x<t$, which puts $w+uv$ in $V$. Thus $\tau_s$ is precisely the first landing time in $V$ and $\theta\in H_V(y)$.
+
+It follows, for each $y$, that
+\[
+ \sum_{i\in\{+,-,A\}}\nu_{\rm cos}(H_i(y))
+ =\nu_{\rm cos}\!\left(\bigcup_i H_i(y)\right)
+ \le \nu_{\rm cos}(H_V(y)).
+\]
+Arclength on $W_t$ is $\dd y$. Integrating the angular comparison gives
+\begin{align*}
+ \Phi_{D_t}(W_t,B_s)
+ &=\int_{\ell(t)}^{u(t)}\sum_i\nu_{\rm cos}(H_i(y))\dd y\\
+ &\le\int_{\ell(t)}^{u(t)}\nu_{\rm cos}(H_V(y))\dd y
+ =\Phi_V(W_t,W_s).
+\end{align*}
+This is the last inequality of \eqref{flux}. The same angle law occurs on both sides because the opening at $t$ has the same inward normal in both domains.
+\route{\src{GraphCrossings}, \src{VerticalOpenings}}
+
+\pg{Three bounds for the crossing flux}{kernel}
+In the empty strip, starting at each point of $W_t$, the probability of landing in $W_s$ is at most one. Integrating gives $\Phi_V(W_t,W_s)\le |W_t|=2g(t)$. Reversing the two vertical patches as in Section~\ref{cross} similarly gives the bound $2g(s)$.
+ 
+\step{The bound that sees separation.} Parametrize the two openings by heights $h,h'$. For $d=t-s>0$, a chord between them has length $r=\sqrt{d^2+(h-h')^2}$. Each boundary tangent is $(0,1)$, so its absolute determinant with the chord is $d$. The chart density is therefore $d^2/(2r^3)\le1/(2d)$. Integrate over the two height intervals to obtain
+\[
+ \Phi_V(W_t,W_s)\le\frac{|W_t||W_s|}{2d}
+                  =\frac{2g(s)g(t)}{t-s}.
+\]
+Combined with \eqref{flux}, these three estimates give
+\begin{equation}\label{kernelbd}
+ F(s,t)\le 2\min\{g(s),\,g(t),\,g(s)g(t)/(t-s)\}.
+\end{equation}
+ 
+\step{Normalize by both widths.} Write $F_{st}=F(\min(s,t),\max(s,t))$ when $s\ne t$. Divide the three entries in the minimum by the positive product $g(s)g(t)$. The entries become $1/g(t),1/g(s),1/|s-t|$. Thus for almost all section pairs,
+\[
+ F_{st}\le g(s)g(t)K(s,t),\qquad
+ K(s,t)=\frac2{\max\{g(s),g(t),|s-t|\}}.
+\]
+The diagonal of section pairs is null for $\dd s\,\dd t$, so we may use the same formula there for $K$.
+ 
+The bound $K$ uses only the two widths and their separation. For $r=|s-t|$ we have $K\le2/g(s)$ and $K\le2/r$. If $g(s)\le s$, integrating the second bound over $g(s)\le r\le s$ gives $2\log(s/g(s))$. If $g(s)>s$, this range is empty and contributes zero. Together the two cases give the logarithmic factor $\lp(s/g(s))$. Section~\ref{row} controls larger distances by a weight.
+\route{\src{GraphCrossings}, \src{VerticalOpenings}, \src{Crossings}}
+
+\pg{Expressing the cutoff drop through two sections}{ton}
+Let $a\le b<R$ and $f\ge0$ be a measurable density with $\int_\R f=1$ that vanishes outside $(b,R)$. Put $v(x)=\int_x^\infty f(s)\dd s$. For $x<y$, $v(x)-v(y)=\int_x^y f(s)\dd s\ge0$, so $v$ is nonincreasing and Borel measurable. Since $X$ is continuous, $U=v\circ X$ is measurable. Thus $0\le U\le1$, $U=1$ on $\{X\le b\}$, and $U=0$ on $\{X\ge R\}$. In particular its support has finite arclength. For endpoints $z,w$ put
+\[
+ M(z,w)=\left(\int f(s)\one_{\{X(z)<s<X(w)\}}\dd s\right)^2 .
+\]
+When $X(z)<X(w)$, the integral is $U(z)-U(w)$ because single section endpoints have zero Lebesgue mass. If $X(z)\ge X(w)$ it is zero. Consequently the squared cutoff drop is bounded by $M(z,w)+M(w,z)$. By reversibility
+\[
+ \E_0(U)\le\tfrac12\int [M(z,w)+M(w,z)]\dd Q=\int M(z,w)\dd Q .
+\]
+ 
+\step{Where two section integrals enter.} Expand the square as an integral on the product of two copies of the section variable. For a fixed ordered pair of sections the product indicator is
+\[
+ \one_{\{X(z)<s<X(w)\}}\one_{\{X(z)<t<X(w)\}}
+ =\one_{\{X(z)<\min(s,t),\,\max(s,t)<X(w)\}} .
+\]
+Tonelli applies to the nonnegative integrand and the inner $Q$-integral is precisely $F_{st}$ off the diagonal. Thus
+\[
+ \int M\dd Q
+   =\int_a^\infty\int_a^\infty f(s)f(t)F_{st}\dd s\dd t
+   \le \int_a^\infty\int_a^\infty h(s)h(t)K(s,t)\dd s\dd t ,
+ \qquad h=gf .
+\]
+The equality counts flights. The subsequent inequality uses the empty-strip bound for their flux.
+ 
+\step{Preparing a one-variable bound.} For any positive measurable function $\rho$ on $[a,\infty)$, the square of
+$h(s)\sqrt{\rho(t)/\rho(s)}-h(t)\sqrt{\rho(s)/\rho(t)}$ is nonnegative. Hence
+\[
+ 2h(s)h(t)\le h(s)^2\frac{\rho(t)}{\rho(s)}
+                +h(t)^2\frac{\rho(s)}{\rho(t)} .
+\]
+Put $I=[a,\infty)$. Multiply by $K(s,t)/2$ and integrate on $I^2$. Swapping $s,t$ in the second term gives the first, since $K(t,s)=K(s,t)$. Their two factors $1/2$ therefore add to one.
+\[
+ \iint_{I^2} h(s)h(t)K(s,t)\dd t\dd s
+ \le \int_I h(s)^2\left[\int_I K(s,t)\frac{\rho(t)}{\rho(s)}\dd t\right]\dd s .
+\]
+\route{\src{Crossings}, \src{Schur}, \src{Upper}, \src{RadialTests}}
+
+\pg{Estimating the weighted row and normalizing the cutoff}{row}
+Fix $s\ge a>0$, set $\rho(s)=s^{-1/2}$ and $W=\min(g(s),s)$. In the range $s/2<t\le2s$ the ratio $\rho(t)/\rho(s)=\sqrt{s/t}\le\sqrt2$. Thus the weighted kernel is at most $4/\max(W,|s-t|)$. Enlarge the integration interval to $(0,2s)$ and reflect about $s$ to get
+\[
+ 8\int_0^s\frac{\dd r}{\max(W,r)}
+   =8\left(\int_0^W\frac{\dd r}{W}+\int_W^s\frac{\dd r}r\right)
+   =8[1+\log(s/W)] .
+\]
+If $t\le s/2$, then $|s-t|\ge s/2$. For $t>2s$ we have $|s-t|\ge t/2$. The respective contributions are bounded by
+\begin{align*}
+ \int_0^s\frac{4\dd t}{\sqrt{st}}&=[8\sqrt{t/s}]_{0}^{s}=8,\\
+ \int_s^\infty\frac{4\sqrt s}{t^{3/2}}\dd t
+ &=\lim_{R\to\infty}[-8\sqrt{s/t}]_{s}^{R}=8 .
+\end{align*}
+Adding gives a bound $24[1+\lp(s/g(s))]$, since $\log(s/W)=\lp(s/g(s))\ge0$. The bound holds on the actual tail $t\ge a$ by positivity.
+ 
+\step{Choose the radial density.} Let $w(x)=g(x)^2[1+\lp(x/g(x))]$. It is continuous and positive on $[b,R]$. Define
+\[
+ H=\int_b^R w(x)^{-1}\dd x\in(0,\infty),\qquad
+ f(x)=\frac{\one_{(b,R)}(x)}{Hw(x)}\quad\text{on the tail}.
+\]
+The normalization gives $\int f=1$. In the last estimate of Section~\ref{ton}, insert the row bound and $h=gf$:
+\[
+ \E_0(U)\le24\int_b^R w(s)f(s)^2\dd s
+ =\frac{24}{H^2}\int_b^R\frac{\dd s}{w(s)}=\frac{24}{H}.
+\]
+If $I_g=\infty$, put $b_n=a+n$. If every finite $R>b_n$ gave $H\le24(n+1)$, monotone convergence would give
+\[
+ \int_a^\infty w^{-1}
+ =\int_a^{b_n}w^{-1}+\sup_{R>b_n}\int_{b_n}^R w^{-1}
+ \le\int_a^{b_n}w^{-1}+24(n+1)<\infty .
+\]
+The first integral is finite by continuity on the compact interval. Thus some finite $R_n>b_n$ gives $H_n>24(n+1)$. Each $U_n$ vanishes far right and equals one up to $b_n$, so $U_n\to1$ pointwise and $\E_0(U_n)<1/(n+1)$. Section~\ref{null} gives mass one on each regular row, as required in Section~\ref{avoid}.
+\route{\src{Schur}, \src{Cutoff}, \src{RadialTests}, \src{WidthRecurrence}}
+\pg{A target-avoidance probability has zero energy}{avoid}
+Assume each regular row has mass one. Let measurable $0\le U_n\le1$ have supports of finite arclength and satisfy $U_n\to1$ and $\E_0(U_n)\to0$. There is a regular point on a side because differentiability has full measure on each interior interval. Assign its stochastic row to each singular source. The resulting Markov kernel $\widetilde P$ agrees with $P$ on $S$, gives full mass to $S$ from every state, and defines the same $Q$ since singular sources are $\mu$-null.
+ 
+Fix a Borel boundary target $C$ with $\mu(C)>0$ and write $s_j(z)=\Pp_z(Z_i\notin C\ \text{for }0\le i<j)$ under $\widetilde P$. At $j=0$ this event is certain. At $j+1$ it requires $z\notin C$ and avoidance at the next $j$ observations. Thus
+\[
+ s_0=1,\quad s_{j+1}=\one_{C^c}\widetilde P s_j,\quad
+ s_j(z)\downarrow q(z)=\Pp_z(\forall i\ge0:\,Z_i\notin C) .
+\]
+Iteration gives measurability. The events decrease, and bounded convergence in each row gives $\widetilde P s_j\to\widetilde P q$. Thus
+\[
+ 0\le q\le1,\qquad q=0\ \text{on }C,\qquad q=\widetilde Pq\ \text{on }C^c.
+\]
+For a single cutoff write $U=U_n$ and use primes for target values. Expanding both sides gives the exact scalar identity
+\begin{align*}
+ (Uq-U'q')^2
+  &=qq'(U-U')^2+U^2q(q-q')+(U')^2q'(q'-q).
+\end{align*}
+Indeed the cross term is $-2UU'qq'$, and the coefficient of $U^2$ is $qq'+q^2-qq'=q^2$. The second coefficient is $qq'+(q')^2-qq'=(q')^2$. Replacing $qq'(U-U')^2$ by $(U-U')^2$ adds $(1-qq')(U-U')^2\ge0$.
+ 
+Both $(Uq-U'q')^2$ and $(U-U')^2$ are bounded by $U^2+(U')^2\le U+U'$, since $0\le U,q\le1$. The two marginals of $Q$ are $\mu$, so
+\[
+ \iint (U+U')\dd Q=2\int U\dd\mu
+ \le 2\mu(\operatorname{supp} U)<\infty .
+\]
+The absolute values of the last two terms in the scalar identity are bounded by $U^2$ and $(U')^2$, respectively. All terms can therefore be integrated separately. By symmetry half the integrated sum of these last two terms is
+\[
+ \int U(z)^2q(z)\{q(z)\widetilde P1(z)-\widetilde Pq(z)\}\,\mu(\dd z)
+ =\int U^2q(q-\widetilde Pq)\dd\mu=0 .
+\]
+The last equality holds on $C$ by $q=0$ and on $C^c$ by harmonicity. Therefore $\E_0(U_nq)\le\E_0(U_n)$. Apply Fatou to the nonnegative square in the definition of the energy:
+\[
+ 0\le \E_0(q)\le\liminf_n\E_0(U_nq)\le\liminf_n\E_0(U_n)=0 .
+\]
+Thus $q(z)=q(w)$ for $Q$-almost every pair. Section~\ref{comm-global} implies that $q$ is constant $\mu$-almost everywhere. The target has positive measure and $q=0$ there, so the constant is zero.
+\route{\src{HarmonicEnergy}, \src{HittingLaw}, \src{GraphRecurrence}}
+
+\pg{From zero avoidance to late physical hits}{physical-hits}
+Every row of $\widetilde P$ is absolutely continuous with respect to $\mu$, so $\widetilde Pq=0$ everywhere. Since $q=0$ on $C$ and $q=\widetilde Pq$ on $C^c$, $q=0$ at every start. At a fixed index $m$, the probability of avoiding $C$ from $m$ onward is $\mathbb E_z[q(Z_m)]=0$ by conditioning. The countable union over $m$ is null.
+
+\step{Compare the two one-step laws.} Put $L(w)=\mathrm{live}(w)$ and $V=L(C)$. From a regular $w$ the cosine row has mass one on regular landings. Thus for Borel $H\subset\partial D$,
+\[
+ \widehat P(L(w),L(H))=\widetilde P(w,H),\qquad
+ \widehat P(L(w),L(S))=\widetilde P(w,S)=1 .
+\]
+Put $\widehat s_0=1$, $\widehat s_{j+1}=\one_{V^c}\widehat P\widehat s_j$. For $w\in S$ we prove $\widehat s_j(L(w))=s_j(w)$ by induction. At $j=0$ both are one. At $j+1$ both vanish on $C$. On $S\setminus C$ the row identities give
+\[
+ \widehat s_{j+1}(L(w))
+ =\int_S\widehat s_j(L(u))\,\widetilde P(w,\dd u)
+ =\int_S s_j(u)\,\widetilde P(w,\dd u)=s_{j+1}(w).
+\]
+Letting $j\to\infty$ gives $\widehat q(L(w))=q(w)=0$ for all regular $w$.
+
+For $r=L(w)$, $w\in S$, each subsequent row stays in $L(S)$, so induction gives $\widehat P^m\widehat q(r)=0$. Conditioning at $m$ for $j$ observations and using bounded convergence gives
+\[
+ \Pp_r(\forall i\ge m:\omega_i\notin V)
+ =\lim_{j\to\infty}\widehat P^m\widehat s_j(r)
+ =\widehat P^m\widehat q(r)=0.
+\]
+The union over $m$ is null. It remains to reach such a regular state under the possibly different first-angle law $\nu$ from the given boundary point $z$.
+
+\step{The first flight is finite and positive.} Write $T=T(z,v_\alpha)$ and $x_0=X(z)$. The width test gives $J_g\ge I_g=\infty$. In the screened construction we assume $J_g=\infty$ directly. Section~\ref{null} then gives sections $s_j\to\infty$ with $g(s_j)/s_j\to0$. An infinite ray must go right. For any two possible slopes from $z$, their heights at $s_j>x_0$ lie in an opening of length $2g(s_j)$, so
+\[
+ |m_1-m_2|\le\frac{2g(s_j)/s_j}{1-x_0/s_j}\longrightarrow0 .
+\]
+There is at most one such direction. Its polar representatives are countable and $\nu\ll\dd\alpha$, hence $\nu(T=\infty)=0$. Admissibility gives $\nu(T=0)=0$. Together these give $\nu(0<T<\infty)=1$.
+
+\step{The first landing is regular.} On $0<T<\infty$ put $z_1=z+Tv_\alpha$. By Section~\ref{null} its finite-landing measure $\lambda_z$ is absolutely continuous with respect to $\mu$. Taking the singular target gives
+\[
+ \mu(\partial D\setminus S)=0\quad\Longrightarrow\quad
+ \nu(0<T<\infty,\ z_1\notin S)=\lambda_z(\partial D\setminus S)=0 .
+\]
+The first step gives $\lambda_z(\partial D)=1$, so $\lambda_z(S)=1$. Conditional on $z_1=w\in S$, the subsequent cosine chain hits $C$ arbitrarily late with probability one. Integrating gives $\int_S1\,\lambda_z(\dd w)=1$. A hit at index $n$ after the landing has index $n+1$ on the original path.
+ 
+\route{\src{GraphFirstLaunch}, \src{GraphPhysicalClassification}, \src{WidthSharpness}}
+
+\pg{Simultaneous face hits and oscillation in physical time}{wall}
+\step{The two targets have positive measure.} Let $B_{a,b}=\{a<X<b\}$ with $A\le a<b$. If $\mu(B_{a,b})=0$, its preimage on the regular upper chart would be null by Section~\ref{surface}. But that preimage is $E_+\cap(a,b)$, of length $b-a$, since differentiability holds almost everywhere. For $\ell_A\le r<s\le u_A$, the preimage of $C_{r,s}=\{A\}\times(r,s)$ on the face chart is all of $(r,s)$. Its length $s-r>0$ likewise rules out $\mu(C_{r,s})=0$.
+
+\step{Oscillation at collisions.} Apply Section~\ref{physical-hits} to the countably many bands
+\[
+ A<X<A+1/j,\qquad K_j<X<K_j+1,\qquad K_j=\max(A,j),\quad j\ge1 .
+\]
+On their common probability-one event each band is hit at arbitrarily large indices. Given $\varepsilon>0$, choose $j$ with $1/j<\varepsilon$. The first band gives arbitrarily late $A\le X_n<A+\varepsilon$. Given $R$, choose $j>R$. The second gives arbitrarily late $X_n>R$. Hence $\liminf_n X_n=A$ and $\limsup_n X_n=\infty$.
+
+\step{Physical time and simultaneous face hits.} Unit speed gives $t_n\ge |X_n-X_0|$. The right side is unbounded along a subsequence and the clock is nondecreasing, so $t_n\to\infty$. Since $X(t)\ge A$ and $X(t_n)=X_n$, the same two subsequences give the lower and upper limits $A$ and $+\infty$ in physical time. For a segment face, intersect the probability-one events of arbitrarily late hits of $C_{r,s}$ over all rational $\ell_A<r<s<u_A$. Each positive-length relatively open face interval contains one such $(r,s)$. Given an index $m$ and time $T$, take $m'\ge m$ with $t_{m'}\ge T$ and then a hit at $n\ge m'$. This gives $t_n\ge T$ on the same event for every such interval.
+
+For a point face let $h_A=\ell_A=u_A$. Every regular landing lies strictly to its right, so almost surely no landing after launch hits the tip. Choose $X_{n_j}\to A$ as above. The bound
+\[
+ |y_{n_j}-h_A|\le\max\{|\ell(X_{n_j})-h_A|,\ |u(X_{n_j})-h_A|\}\longrightarrow0
+\]
+gives convergence of both coordinates to $(A,h_A)$. Sections~\ref{row}--\ref{wall} prove Theorem~1(i).
+\route{\src{GraphRecurrence}, \src{GraphPhysicalClassification}, \src{TwoWallTheorem}}
+
+\pg{Prescribing a half-width and screening a cell}{screen}
+A realizable $g$ is positive and locally Lipschitz on $(A,\infty)$, has finite variation on every $(A,b]$ and is Lipschitz on a tail. The difference and scaling defining $g$ preserve all three regularity properties. Conversely any such $g$ is realized by the centered walls $-g,g$. Only the values for $x>A$ enter this assertion.
+ 
+Start with any realization and its grid $x_i$ from Section~\ref{cells}. Put
+\[
+ h(x)=\frac8\delta\operatorname{dist}(x,\{x_i:i\ge0\}),\qquad
+ \widetilde\ell=\ell+h,\qquad \widetilde u=u+h .
+\]
+Distance to a nonempty set is $1$-Lipschitz by the triangle inequality. Thus the new walls inherit local Lipschitz continuity and finite variation on initial bands, and a tail Lipschitz constant $M+8/\delta$. Their half-width is $(u+h-\ell-h)/2=g$ at every interior abscissa. The left abscissa stays $A$. Continuity of $h$ at $A$ gives $\widetilde\ell_A=\ell_A+h(A)$ and $\widetilde u_A=u_A+h(A)$.
+ 
+\step{The midpoint obstruction.} If $x_i\le x\le x_{i+1}$, grid monotonicity gives
+\[
+ h(x)=\frac8\delta\min\{x-x_i,x_{i+1}-x\}.
+\]
+At the endpoints $h=0$, and at $m=(x_i+x_{i+1})/2$ its value is $(8/\delta)(x_{i+1}-x_i)/2=(8/\delta)(\delta g_i/2)=4g_i$. Relative to $\ell(x_i)$, the new lower midpoint has height at least $4g_i-M\delta g_i$, whereas either new upper endpoint has height at most $2g_i+M\delta g_i$. Their difference is at least $(2-2M\delta)g_i>0$. An affine line takes the mean of its endpoint heights at the midpoint. A flight passing across both end openings while still interior would therefore lie below $\widetilde\ell(m)$ there, a contradiction.
+ 
+\begin{center}
+\setlength{\unitlength}{1pt}\begin{picture}(176,66)(-12,-14)
+\color{black!50}\multiput(0,18)(6,0){25}{\line(1,0){3}}
+\put(0,0){\line(0,1){18}}\put(150,0){\line(0,1){18}}
+\color{accent}\linethickness{1pt}
+\put(0,0){\line(2,1){75}}\put(75,37.5){\line(2,-1){75}}
+\put(0,18){\line(2,1){75}}\put(75,55.5){\line(2,-1){75}}
+\color{black}\put(0,-8){\makebox(0,0){\small$x_i$}}\put(75,-8){\makebox(0,0){\small$m$}}\put(150,-8){\makebox(0,0){\small$x_{i+1}$}}
+\end{picture}\par
+{\small One shifted cell for initially horizontal walls. The dashed line joins the upper endpoints of the openings and bounds every line between them from above.}
+\end{center}
+\route{\src{GraphModel}, \src{ScreenedGeometry}, \src{WidthSharpness}}
+
+\pg{Short chords give recurrence at the same width}{short}
+Suppose a single finite flight crosses sections $s<t$, $s\ge a$, strictly between its endpoints. Select $i$ with $x_i\le s<x_{i+1}$. If $t\ge x_{i+2}$, both ends of the next cell would lie strictly between the flight endpoints, contradicting Section~\ref{screen}. Hence $s,t\in[x_i,x_{i+2}]$. Using \eqref{twocell},
+\[
+ t-s\le3\delta g_i,\qquad
+ \min(g(s),g(t))\ge(1-3M\delta)g_i\ge13g_i/16.
+\]
+Since $3\delta\le3/16$, $t-s\le\min(g(s),g(t))$. For section pairs violating this condition, the crossing indicator vanishes on every visible finite chord. Its integral against $Q$, namely $F(s,t)$, is zero. Multiplying the bound of Section~\ref{kernel} by the permitted-distance indicator gives the symmetric normalized bound
+\[
+ K_0(s,t)=\frac{2\one_{\{|s-t|\le\min(g(s),g(t))\}}}
+                   {\max\{g(s),g(t),|s-t|\}},\qquad
+ \int_a^\infty K_0(s,t)\dd t\le2g(s)\,\frac2{g(s)}=4 .
+\]
+ 
+\step{Reuse the cutoff argument.} Suppose $J_g=\infty$. By Section~\ref{null} this implies sublinear sections and almost-sure finiteness at each launch. For $b<R$ on the tail take $H=\int_b^R g^{-2}$, $f=\one_{(b,R)}/(Hg^2)$ there and zero elsewhere. With $h_0=gf$, the inequality in Section~\ref{ton} and $2h_0(s)h_0(t)\le h_0(s)^2+h_0(t)^2$ yield
+\[
+ \E_0(U)\le\int h_0(s)^2\left(\int K_0(s,t)\dd t\right)\dd s
+ \le24\int_b^R g^2 f^2\dd s=\frac{24}{H}.
+\]
+Here $4\le24$ is the common row bound used for both cutoff constructions. The logarithm has disappeared from $H$ because the row is supported within one local width. Take $b_n=a+n$. The compact-interval argument on page~\pageref{row}, now with $w=g^2$, gives finite $R_n>b_n$ with $H_n>24(n+1)$. Sections~\ref{avoid}--\ref{wall} now give the full recurrence conclusion from every admissible start.
+ 
+\step{Close the universal quantifier.} Choose a differentiability point $x$ on the new upper wall. The translation $\alpha=\theta+\arctan\widetilde u'(x)-\pi/2$ sends its cosine law to an absolutely continuous polar law on entering directions. From this start recurrence gives $X(t)<A+1$ at arbitrarily late times almost surely. Escape would require $X(t)\ge A+1$ eventually. The events are disjoint, so this realization disproves universal escape when $J_g=\infty$. For $J_g<\infty$, every realization with this width satisfies Theorem~1(ii). This proves Theorem~1(iii).
+\route{\src{ShortFlightCutoffs}, \src{WidthSharpness}}
+
+\pg{Secants at infinity and the limiting aperture}{secant}
+Assume now that $u$ is concave and $\ell$ convex on a common tail. Enlarge $a>0$ to secure the same properties and the common Lipschitz bound there. The half-width is positive and concave, since $g=(u+(-\ell))/2$. If the secant from $x$ to $y>x$ had slope $-k<0$, concavity would give $g(z)\le g(y)-k(z-y)$ for $z>y$. At $z=y+(g(y)+1)/k$ this gives $g(z)\le-1$, contradicting positivity. Thus $g$ is nondecreasing.
+ 
+\step{Find the recession slopes.} For a convex wall function $f$ (use $\ell$ or $-u$) the quantities
+\[
+ q_a(R)=\frac{f(R)-f(a)}{R-a}\qquad (R>a)
+\]
+are nondecreasing in $R$. This follows by writing an intermediate point as a convex combination of $a$ and $R$. They are bounded by the Lipschitz constant in absolute value. Their limit $p$ is finite and also equals $\lim f(R)/R$, since $f(R)/R=(1-a/R)q_a(R)+f(a)/R$. For $a\le x<t<R$, convexity at the point $t$ gives
+\[
+ (R-t)[f(t)-f(x)]\le(t-x)[f(R)-f(t)] .
+\]
+Divide by $(R-t)(t-x)$ and take $R\to\infty$. The right-hand secant tends to the same $p$, as is seen by dividing its numerator and denominator by $R$. Thus $f(t)\le f(x)+p(t-x)$.
+ 
+Write $p_-=\lim\ell(R)/R$ and $p_+=\lim u(R)/R$. The two applications give
+\[
+ \ell(t)\le\ell(x)+p_-(t-x),\qquad
+ u(t)\ge u(x)+p_+(t-x)\qquad(t>x\ge a).
+\]
+Since $u(R)>\ell(R)$, $p_+\ge p_-$ and $k_*=\lim g(R)/R=(p_+-p_-)/2\ge0$.
+ 
+\step{The two cases.} If $I_g=\infty$, apply Theorem~1(i). For $I_g<\infty$ split according to whether $k_*>0$ or $k_*=0$.
+
+Suppose $k_*>0$, so $p_-<p_+$. From a regular tail collision at $(x,y)$ every slope $m\in(p_-,p_+)$ gives an infinite rightward ray. Indeed, for $t>x$,
+\[
+ \ell(t)\le\ell(x)+p_-(t-x)<y+m(t-x)<u(x)+p_+(t-x)\le u(t).
+\]
+The cone of these rays has polar angles $(a_-,a_+)$, where $a_\pm=\arctan p_\pm$. Its angular width $\omega=a_+-a_->0$ is independent of the collision point. Section~\ref{cone} bounds its probability uniformly over regular tail collisions.
+\route{\src{ConvexGraphTail}, \src{GraphTerminalCone}, \src{GraphPhysicalClassification}}
+
+\pg{A terminal cone has uniformly positive probability}{cone}
+Write $\varphi=\arctan d$ at a regular side point of slope $d$, so $\tau=(\cos\varphi,\sin\varphi)$. On the upper wall $n=(\sin\varphi,-\cos\varphi)$ gives
+\[
+ n\cos\theta+\tau\sin\theta
+ =(\sin(\varphi+\theta),-\cos(\varphi+\theta)).
+\]
+Hence $\alpha=\varphi+\theta-\pi/2$. On the lower wall $n=(-\sin\varphi,\cos\varphi)$ gives $\alpha=\varphi+\pi/2-\theta$. Solving $a_-<\alpha<a_+$ gives the two windows
+\[
+ (a_--\varphi+\pi/2,\,a_+-\varphi+\pi/2),\qquad
+ (\varphi+\pi/2-a_+,\,\varphi+\pi/2-a_-).
+\]
+Apply the secant bounds at $t=x+1$ and the tangent bounds at $x$ to obtain
+\[
+ u(x)+p_+\le u(x+1)\le u(x)+u'(x),\qquad
+ \ell(x)+\ell'(x)\le\ell(x+1)\le\ell(x)+p_- .
+\]
+Thus $\varphi\ge a_+$ above and $\varphi\le a_-$ below. Since $a_\pm,\varphi\in(-\pi/2,\pi/2)$, both open windows lie in the inward semicircle and have width $\omega=a_+-a_-$.
+ 
+\step{A uniform mass lemma.} Let $\nu$ be finite and atomless, $0<\omega\le H-L$, with $\nu((b,b+\omega))>0$ for every $b\in[L,H-\omega]$. On $[L,H]$ the interval primitive $V(t)=\int_L^t1\,\nu(\dd s)$ equals $\nu([L,t])$, since singletons are null. For $|s-t|\le d$, the increment $|V(s)-V(t)|$ is at most $\nu([t-d,t+d])\to\nu(\{t\})=0$ as $d\downarrow0$. Thus $V$ is continuous. The function $b\mapsto V(b+\omega)-V(b)=\nu((b,b+\omega))$ is positive and attains its minimum $\varepsilon>0$ on $[L,H-\omega]$. The cosine law meets the hypothesis on $[-\pi/2,\pi/2]$ by positivity of its interior density.
+ 
+\step{Combine the cone with escape.} The cone gives terminal probability at least $\varepsilon$ from every regular tail state. Next, $g(x)/x\to k_*>0$ gives $g(x)\ge k_*x/2$ for $x\ge b$ large enough, with $b>0$. Hence
+\[
+ \int_b^\infty\frac{\dd x}{g(x)^2}\le\frac4{k_*^2}\int_b^\infty x^{-2}\dd x
+ =\frac4{k_*^2 b}<\infty .
+\]
+Thus $J_g<\infty$ and Section~\ref{pot} applies. Let $B$ be the regular tail states. Under the cosine transition let $E_n$ mean that records $0,\ldots,n$ lie in $\mathrm{live}(B)$. The next step stays there with probability at most $1-\varepsilon$, so
+\[
+ \Pp(E_{n+1})\le(1-\varepsilon)\Pp(E_n),\qquad
+ \Pp(E_n)\le(1-\varepsilon)^n .
+\]
+Condition on $\omega_m$ for any $m\ge1$. The next $n$ steps satisfy the same bound from a state in $\mathrm{live}(B)$, and a state outside already precludes staying. Hence
+\[
+ \Pp\bigl(\forall j\ge m:\ \omega_j\in\mathrm{live}(B)\bigr)
+ \le\lim_{n\to\infty}(1-\varepsilon)^n=0 .
+\]
+The union over $m\ge1$ is null, also for a different first-angle law. Section~\ref{occupation} gives finitely many visits to $\partial D\setminus S$ almost surely. Infinite-collision escape would give $X_n\to\infty$ and eventual residence in $\mathrm{live}(B)$. The dichotomy of Section~\ref{physical} therefore gives a final infinite ray almost surely.
+\route{\src{GraphTerminalCone}, \src{CollisionLaw}, \src{GraphPhysicalEscape}}
+\pg{Long opposite-wall chords on a convex block}{block}
+It remains to treat $I_g<\infty$ and $k_*=0$. Since $g(L)/L\to0$, we have $W=g(L)\le L$ for all sufficiently large $L$. Take $I=[L,4L]$. Fix $a>0$ in the common convex Lipschitz tail and require $L\ge2a$. Concavity and monotonicity give
+\[
+ W\le g(t)\le g(4L)
+ \le W+3L\,\frac{W-g(a)}{L-a}
+ \le W+6W=7W\qquad(t\in I).
+\]
+Here $L\ge2a$ gives $L-a\ge L/2$, so $3L/(L-a)\le6$ and $0\le W-g(a)\le W$.
+\step{The two numerators stay positive.} Write $d=t-s$ and $H=u(s)-\ell(t)$. At differentiable endpoints the concave upper wall lies below its tangent and the convex lower wall lies above its tangent. Evaluating those tangents at the other abscissa gives
+\begin{align*}
+ H+du'(s)&=u(s)+u'(s)(t-s)-\ell(t)\ge u(t)-\ell(t)=2g(t),\\
+ H+d\ell'(t)&=u(s)-[\ell(t)+\ell'(t)(s-t)]\ge u(s)-\ell(s)=2g(s).
+\end{align*}
+Both factors are at least $2W$. The sign of $H$ itself is immaterial. Indeed $H=u(s)-u(t)+2g(t)$ gives $|H|\le M|d|+14W$, hence
+\[
+ \sqrt{d^2+H^2}\le (1+M)|d|+14W\le(M+14)(W+|d|).
+\]
+Define $j(s,t)$ by the opposite-wall determinant formula of Section~\ref{means} before imposing visibility. The numerator bound $4W^2$ and the denominator bound $2(M+14)^3(W+|d|)^3$ give, on weakening the constant,
+\begin{equation}\label{long}
+ j(s,t)\ \ge\ \frac{W^2}{(M+14)^3(W+|s-t|)^3}
+ \qquad\text{for almost every }(s,t)\in I^2 .
+\end{equation}
+Interchanging $s,t$ gives the same bound for $j(t,s)$.
+
+\step{Visibility on the tail.} For any $s,t\ge L$ join $(s,u(s))$ to $(t,\ell(t))$. At fraction $0<\lambda<1$ the chord point $(x,y)$ satisfies
+\[
+ u(x)-y\ge\lambda [u(t)-\ell(t)]>0,\qquad
+ y-\ell(x)\ge(1-\lambda)[u(s)-\ell(s)]>0 .
+\]
+These follow from concavity of $u$ and convexity of $\ell$. Section~\ref{block-physical} uses this fact for both orders of the abscissae when comparing the summed analytic bound with $\E_0$.
+\route{\src{ConvexGraphTail}, \src{GraphChordFlux}, \src{GraphBlockEnergy}}
+
+\pg{Splitting pair increments at their midpoints}{mid}
+Keep $I=[L,4L]$, $D_0=3L$ and $h=(f_++f_-)/2$ for a bounded measurable test $f$. For $[v]_+=\max(0,v)$ put
+\begin{align*}
+ B_f(s,t)&=\tfrac12\big[j(s,t)(f_+(s)-f_-(t))^2
+                 +j(t,s)(f_-(s)-f_+(t))^2\big],\\
+ D_f(s,t)&=[B_f(s,t)]_+,\qquad \E_I(f)=\iint_{I^2}D_f(s,t)\dd t\dd s,\\
+ B_W(h)&=\iint_{I^2}\frac{(h(s)-h(t))^2}{(W+|s-t|)^3}\dd t\dd s .
+\end{align*}
+Use the measurable derivatives, set to zero off the differentiability sets as on page~\pageref{surface}. The positive part applies to the whole half-sum. By \eqref{long} both densities are positive almost everywhere on $I^2$, so $D_f=B_f$ there almost everywhere and $D_f$ is nonnegative everywhere. Since $|h(s)-h(t)|\le2\|h\|_\infty$ and $W+|s-t|\ge W>0$, integration over $I^2$ gives $B_W(h)\le4\|h\|_\infty^2 |I|^2/W^3<\infty$. The two-square inequality of page~\pageref{means} and \eqref{long} give $\E_I(f)\ge W^2 B_W(h)/(M+14)^3$.
+ 
+\step{Compare consecutive scales.} Define
+\[
+ M_I(r)=\iint_{I^2}\one_{\{|s-t|\le r\}}(h(s)-h(t))^2\dd s\dd t .
+\]
+At $m=(s+t)/2$ use
+\[
+ (h(s)-h(t))^2\le2(h(s)-h(m))^2+2(h(m)-h(t))^2.
+\]
+For fixed $s$, the constraints $L\le t\le4L$ and $|t-s|\le r$ give exactly
+\[
+ m\in[(s+L)/2,(s+4L)/2]\cap[s-r/2,s+r/2]
+ \ \subset\ I\cap[s-r/2,s+r/2].
+\]
+Here $\dd t=2\dd m$. Enlarging to the interval on the right bounds the first summand by $2\cdot2 M_I(r/2)$. Swapping $s,t$ gives the same bound for the second. Hence
+\[
+ M_I(r)\le8M_I(r/2),\qquad
+ \frac{M_I(r)}{r^3}\le\frac{M_I(r/2)}{(r/2)^3}\quad(r>0).
+\]
+Halving the distance divides its cube by eight, exactly offsetting the factor of eight in the integral estimate. Thus each dyadic scale down to $W$ supplies at least the same normalized lower bound. Summing these bounds will produce the logarithm.
+\route{\src{Block}, \src{GraphBlockEnergy}}
+
+\pg{Summing pair increments over the dyadic scales}{scales}
+Set $r_j=D_0\,2^{-j}$ and $N=\lfloor\log_2(D_0/W)\rfloor$. Then $r_N\ge W>r_{N+1}$. Section~\ref{mid} gives
+\[
+ (N+1)M_I(D_0)/D_0^3\le\sum_{j=0}^N M_I(r_j)/r_j^3.
+\]
+For a fixed pair distance $d\in[0,D_0]$ put $S_{-1}(d)=0$ and
+\[
+ S_k(d)=\sum_{j=0}^k\one_{\{d\le r_j\}}r_j^{-3},\qquad 0\le k\le N.
+\]
+We prove $S_k(d)\le16/(W+d)^3$ by induction. If $d>r_k$, the new term is zero and $S_k=S_{k-1}$. If $d\le r_k$, then $W\le r_k$ and $W+d\le2r_k$. The bound $\sum_{j=0}^k8^j\le2\cdot8^k$ follows from $1\le2$ and $2\cdot8^k+8^{k+1}\le2\cdot8^{k+1}$. Dropping the indicators gives
+\[
+ S_k(d)\le D_0^{-3}\sum_{j=0}^k8^j
+ \le 2 r_k^{-3}\le 16/(W+d)^3 .
+\]
+To sum the integrals, fix $(s,t)$ and put $d=|s-t|$. The factor $(h(s)-h(t))^2$ is the same at each scale. Taking the finite sum inside the integral gives
+\begin{align*}
+ \sum_{j=0}^N\frac{M_I(r_j)}{r_j^3}
+ &=\iint_{I^2}(h(s)-h(t))^2
+     \sum_{j=0}^N\frac{\one_{\{d\le r_j\}}}{r_j^3}\dd s\dd t\\
+ &\le16\iint_{I^2}\frac{(h(s)-h(t))^2}{(W+|s-t|)^3}\dd s\dd t
+ =16B_W(h).
+\end{align*}
+The lower bound at the start of this section counts $N+1$ scales. Since $D_0\,2^{-(N+1)}<W$, we have $N+1>\log(D_0/W)/\log2$. Combining the lower and upper bounds gives
+\[
+ B_W(h)\ge
+ \frac{\log(D_0/W)}{16\log 2}\frac{M_I(D_0)}{D_0^3}.
+\]
+ 
+\route{\src{Block}}
+ 
+\pg{From all pair increments to the difference of two means}{block-means}
+Let $I=[L,4L]$, $D_0=3L$, $m=D_0^{-1}\int_I h$ and $V_I=\int_I(h(t)-m)^2\dd t$. Since $h$ is bounded, $h\in L^2(I)$. For fixed $s\in I$, formula \eqref{meancenter} with $v=h$ and $c=h(s)$ gives
+\[
+ \int_I(h(s)-h(t))^2\dd t=D_0(h(s)-m)^2+V_I .
+\]
+Every pair in $I^2$ has $|s-t|\le D_0$. Integrating over $s$ therefore gives the entire increment mass,
+\[
+ M_I(D_0)=D_0\int_I(h(s)-m)^2\dd s+\int_I V_I\dd s
+          =D_0V_I+D_0V_I=2D_0 V_I.
+\]
+Let $m_0,m_1$ be the means on $[L,2L]$ and $[2L,4L]$. Apply \eqref{meancenter} on both intervals with the same constant $c$. Dropping the two within-interval variances and completing the square in $c$ gives
+\begin{align*}
+ \int_I(h-c)^2
+ &\ge L(m_0-c)^2+2L(m_1-c)^2\\
+ &=3L\left(c-\frac{m_0+2m_1}3\right)^2+\frac{2L}{3}(m_0-m_1)^2 .
+\end{align*}
+Taking $c=m$ gives $V_I\ge(2L/3)(m_0-m_1)^2$. Section~\ref{scales} and the one-block bound in Section~\ref{mid} now give
+\[
+ \E_I(f)\ge \frac{W^2}{(M+14)^3}
+ \cdot\frac{\log(3L/W)}{16\log 2}
+ \cdot\frac{2D_0(2L/3)}{D_0^3}(m_0-m_1)^2 .
+\]
+Here $W=g(L)\le L$ and $\log(3L/W)=\log 3+\log(L/W)\ge 1+\log(L/W)$. Substituting $w(L)=W^2[1+\log(L/W)]$ yields
+\begin{equation}\label{blockfloor}
+ \E_I(f)\ge\frac1{108(M+14)^3\log2}\,
+       \frac{w(L)}{L}\,(m_0-m_1)^2 .
+\end{equation}
+Indeed $2D_0(2L/3)/(16D_0^3)=1/(108L)$. The same factor $1+\log(L/W)$ that bounded the crossing row from above now appears in a lower bound for the cost of an actual change in the wall means.
+\route{\src{Block}, \src{Variance}, \src{AdjacentMeans}, \src{GraphBlockEnergy}}
+
+\pg{Condensation and resistance of the dyadic blocks}{cond}
+Set $\phi(x)=1/w(x)$. Fix $x>0$, $0<u\le v$, $r=v/u$ and $H=1+\lp(x/v)$. For $d\ge0$, both $0$ and $a+d$ are at most $\max(0,a)+d$. Take $a=\log(x/v)$ and $d=\log r\ge0$ to get the first inequality below. The next two use $\log r\le r-1$ and $H\ge1$.
+\[
+ 1+\lp(x/u)\le H+\log r\le H+(r-1)\le rH.
+\]
+Multiplying by $u^2$ gives a bound $uvH\le v^2H$. Thus the weight increases with width. It also increases with $x$ at fixed width. Since $g$ is nondecreasing, $w(x)$ is nondecreasing. For an integer $n$ on the tail, $\phi(n+1)\le\int_n^{n+1}\phi\le\phi(n)$, so integral and series converge together.
+ 
+Choose $L_0=2^{N_0}$ so large that Section~\ref{block} applies to every $L\ge L_0$. Put $L_i=2^i L_0$, $C_i=w(L_i)/L_i$. Condense the integer series in disjoint groups:
+\[
+ \tfrac12 C_{i+1}^{-1}=L_i\phi(2L_i)
+ \le\sum_{n=L_i}^{2L_i-1}\phi(n)\le L_i\phi(L_i)=C_i^{-1}.
+\]
+Summing gives $I_g<\infty\ \Longleftrightarrow\ S_*:=\sum_{i\ge0}C_i^{-1}<\infty$. All its terms are positive.
+ 
+\step{The first and last means.} Set $B=\{X\le2L_0\}$ and take a measurable $0\le f\le1$ equal to one on $B$. By the trace convention in Section~\ref{comm}, the mean of the two traces is one almost everywhere on $[L_0,2L_0]$. If $f$ vanishes beyond $R$, choose $L_j>R$. The same mean is zero almost everywhere on $[L_j,2L_j]$. Therefore
+\[
+ m_0=\frac1{L_0}\int_{L_0}^{2L_0}1\,\dd x=1,\qquad
+ m_j=\frac1{L_j}\int_{L_j}^{2L_j}0\,\dd x=0 .
+\]
+ Put $c_M=[108(M+14)^3\log2]^{-1}$. Applying Cauchy--Schwarz to $\sum_{i<j}C_i^{-1/2}C_i^{1/2}(m_i-m_{i+1})=1$ and then \eqref{blockfloor} gives
+\[
+ 1\le S_*\sum_{i<j}C_i(m_i-m_{i+1})^2
+ \le\frac{S_*}{c_M}\sum_{i<j}\E_{[L_i,4L_i]}(f).
+\]
+The block sum on the right can be estimated using the physical flights of the channel.
+\route{\src{Resistance}, \src{Lower}, \src{GraphBlockEnergy}}
+
+\pg{From overlapping blocks to the physical energy}{block-physical}
+Let $T=[L_0,\infty)$ and $I_i=[L_i,4L_i]$. Use $D_f=[B_f]_+$ from Section~\ref{mid} on $T^2$. This measurable nonnegative representative agrees with the half-sum at regular pairs, which have full measure on $T^2$. Tonelli gives a measurable row integral $H(s)=\int_T D_f(s,t)\dd t$. Since $I_i\subset T$,
+\[
+ \E_{I_i}(f)=\int_{I_i}\int_{I_i}D_f(s,t)\dd t\dd s
+ \le\int_T\one_{I_i}(s)H(s)\dd s .
+\]
+For fixed $s$, if any $I_i$ with $i<j$ contains $s$, let $i_0$ be the least such index. Then $s\le4L_{i_0}<8L_{i_0}=L_{i_0+3}$. Only $i_0,i_0+1,i_0+2$ can contribute, even at a closed endpoint. If no block contains $s$, the sum is zero. Thus
+\[
+ \sum_{i<j}\E_{I_i}(f)\le
+ \int_T\sum_{i<j}\one_{I_i}(s)H(s)\dd s
+ \le 3\int_T H(s)\dd s=3\iint_{T^2}D_f(s,t)\dd t\dd s .
+\]
+
+\step{Count the two orders of the walls.} Let $S_+,S_-$ be the regular upper and lower sides. For $(i,k)=(+,-)$ or $(-,+)$ put
+\[
+ Q_{ik}(f)=\int_{S_i\times S_k}(f(z)-f(w))^2\,Q(\dd z,\dd w).
+\]
+For almost every $(s,t)\in T^2$ both side charts are regular and both opposite-wall chords are visible by Section~\ref{block}. The chart formula of Section~\ref{window} identifies each ordered squared increment times its density with the corresponding physical contribution on the tail. Dropping the prefactor $1/2$ in the nonnegative half-sum and enlarging the integration to both full sides gives
+\[
+ \iint_{T^2}D_f(s,t)\dd s\dd t\le Q_{+-}(f)+Q_{-+}(f).
+\]
+Each term integrates a nonnegative function over a subset of all ordered flight pairs. Thus $Q_{ik}(f)\le\iint(f(z)-f(w))^2\dd Q=2\E_0(f)$. Combining the bounds with Section~\ref{cond} gives
+\[
+ 1\le\frac{S_*}{c_M}\sum_{i<j}\E_{I_i}(f)
+ \le\frac{S_*}{c_M}\,3(2+2)\E_0(f),
+ \qquad \E_0(f)\ge\frac{c_M}{12S_*}>0.
+\]
+ 
+Sections~\ref{pot}--\ref{physical} give escape from every admissible start. Since $k_*=0$, Section~\ref{null} excludes a terminal flight almost surely. This proves the remaining case of Theorem~2.
+\route{\src{DyadicCover}, \src{GraphCapacity}, \src{GraphConvexCapacity}}
+
+\pg{Power channels and the endpoint of the domain}{powers}
+\textbf{Corollary 3.} For $A>0$ and $\gamma<1$, or $A=0$ and $0\le\gamma<1$, the symmetric channel $x>A$, $|y|<x^\gamma$ is recurrent exactly for $\gamma\le1/2$. For $1/2<\gamma<1$ escape occurs through infinitely many finite collisions. The assertions about a segment face and a point face of Theorem~1 apply. The proof uses the two integrals in Theorem~1 directly.
+ 
+\step{The domain in the formal statement.} More generally take $c>0$, $\ell(x)=-cx^\gamma$ and $u(x)=cx^\gamma$. For every $x>A$ these equations give
+\[
+ \ell(x)<y<u(x)\ \Longleftrightarrow\ |y|<cx^\gamma,\qquad
+ \tfrac12(u(x)-\ell(x))=cx^\gamma .
+\]
+Putting $c=1$ gives the stated domain. At positive $x$, $|(cx^\gamma)'|=c|\gamma|x^{\gamma-1}$. For each $r>0$ this is at most $c|\gamma|r^{\gamma-1}$ for $x\ge r$, so the mean-value theorem gives Lipschitz continuity on that tail. For $A>0$ use $r=A$ to cover initial bands too. For $A=0$ and $\gamma\ge0$ the wall profile is bounded and monotone on each $(0,b]$, giving finite variation even when $0<\gamma<1$ and the derivative blows up at zero.
+ 
+The right limits of the two walls determine the left face in each parameter range.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameters & $(\ell_A,u_A)$ & Left face\\
+\midrule
+$A>0,\ \gamma<1$ & $(-cA^\gamma,cA^\gamma)$ & segment\\
+$A=0,\ \gamma=0$ & $(-c,c)$ & segment\\
+$A=0,\ 0<\gamma<1$ & $(0,0)$ & point\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first row follows by continuity at $A>0$, the second from the constant profile, and the third from $x^\gamma\to0$ as $x\downarrow0$. For $A=0,\gamma<0$ the endpoint heights are unbounded. The first-launch admissibility condition applies also at a point face.
+ 
+\step{The escape integral.} For sufficiently large $a$,
+\[
+ J_g=\frac1{c^2}\int_a^\infty x^{-2\gamma}\dd x.
+\]
+The power-integral test gives finiteness exactly when $-2\gamma<-1$. Indeed, if $2\gamma\ne1$, an antiderivative is $x^{1-2\gamma}/(1-2\gamma)$, which has a finite limit at infinity precisely for $2\gamma>1$. At equality the antiderivative is $\log x$. For $1/2<\gamma<1$, $g(x)/x=cx^{\gamma-1}\to0$, hence Theorem~1(ii) gives escape by infinitely many collisions. Also $I_g\le J_g$ gives convergence of $I_g$ in this regime.
+\route{\src{TwoWallTheorem}, \src{WidthConsequences}}
+
+\pg{The critical power and two different left faces}{critical}
+Suppose $\gamma\le1/2$, $c>0$ and $x\ge e$. Since $2\gamma\le1$ we have $x^{2\gamma}\le x$. Also $\log x\ge1$ and
+\[
+ \log\frac{x}{cx^\gamma}=(1-\gamma)\log x-\log c,\qquad
+ \lp\frac{x}{cx^\gamma}\le (1-\gamma)\log x+|\log c|.
+\]
+Combine these estimates, using $1\le\log x$ and $|\log c|\le|\log c|\log x$, to obtain
+\[
+ w(x)\le c^2(2-\gamma+|\log c|)\,x\log x .
+\]
+Taking reciprocals gives a positive lower bound. The power--log test for $x^p(\log x)^q$ at $(p,q)=(-1,-1)$ gives divergence. Explicitly, for $c=1$ and $a\ge e$ on the tail,
+\[
+ \int_a^R\frac{\dd x}{w(x)}
+ \ \ge\ \frac1{2-\gamma}\int_a^R\frac{\dd x}{x\log x}
+ \ =\ \frac{\log\log R-\log\log a}{2-\gamma}\longrightarrow\infty .
+\]
+For general $c$ the same divergence holds with the constant above. Theorem~1(i) proves recurrence and completes Corollary~3. The direct comparison includes $\gamma=1/2$, where replacing the logarithm by a small positive power could lose the endpoint.
+ 
+\step{Vertical tangents at a point or at a segment.} In both examples take $A=0$ and the centered walls $(\ell,u)=(-g,g)$. For $g(x)=\sqrt{x}$ their common limit is zero, so the left face is the origin. The preceding calculation gives recurrence. The collisions approach the tip along a subsequence but their post-launch positions all have positive abscissa almost surely. For $g(x)=1+\sqrt{x}$, the walls still have finite variation on each initial band and bounded slope on a tail. Their left limits are $\pm1$. For $x\ge1$, $g(x)\le2\sqrt{x}$. The monotonicity in width from Section~\ref{cond} gives
+\[
+ \frac1{w_g(x)}\ge\frac1{w_{2\sqrt{\cdot}}(x)},\qquad
+ I_{2\sqrt{\cdot}}=\infty .
+\]
+Consequently on a single probability-one event every open interval inside $\{0\}\times[-1,1]$ is hit arbitrarily late. In particular the lower horizontal limit is attained repeatedly at actual collisions in this second example. In both examples the upper-wall derivative is $(\sqrt{x})'=(1+\sqrt{x})'=1/(2\sqrt{x})\to+\infty$ as $x\downarrow0$.
+\route{\src{WidthConsequences}, \src{TwoWallTheorem}, \src{GraphPhysicalClassification}}
+\pg{A double logarithm separates the two tests}{logs}
+\textbf{Corollary 4.} Fix $A$ and a realizable half-width $g$ on $(A,\infty)$. Suppose on a sufficiently large tail that
+\[
+ c\sqrt{x}(\log\log x)^\beta\le g(x)\le C\sqrt{x}(\log\log x)^\beta
+ \qquad(0<c\le C).
+\]
+For $\beta\le1/2$ every realization is recurrent. For $\beta>1/2$ there are two assertions about this prescribed $g$.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Every realization with a convex tail escapes through infinitely many finite collisions.
+\item There exists a recurrent realization with the given $A$ and exactly this $g$ on $(A,\infty)$.
+\end{itemize}
+To obtain two examples with the same width, we must also exhibit a realization with a convex tail. For the exact profile $c\sqrt{x}(\log\log x)^\beta$, choose a sufficiently large common left endpoint $A$. Section~\ref{examples} verifies convexity for the centered channel and constructs its recurrent counterpart with the same width for every $x>A$.
+ 
+\step{The logarithmic test for the exact model.} Write $G_c(x)=c\sqrt{x}(\log\log x)^\beta$ and choose $a$ large enough that all iterated logarithms below are defined. Then
+\[
+ \log\frac{x}{G_c(x)}
+ =\tfrac12\log x-\beta\log\log\log x-\log c .
+\]
+After division by $\log x$, $\log c/\log x\to0$. The remaining correction tends to zero because
+\[
+ \frac{\log\log\log x}{\log x}
+ =\frac{\log\log\log x}{\log\log x}\,
+  \frac{\log\log x}{\log x}\longrightarrow0
+\]
+by $\log y/y\to0$ in both factors. Thus $\log(x/G_c(x))/\log x\to1/2$. The logarithm is therefore eventually positive. Set $d(x)=[x\log x\,(\log\log x)^{2\beta}]^{-1}$. Since $G_c(x)^2=c^2 x(\log\log x)^{2\beta}$,
+\[
+ \frac{d(x)}{1/w_{G_c}(x)}
+ =c^2\,\frac{1+\lp(x/G_c(x))}{\log x}\longrightarrow\frac{c^2}{2}>0 .
+\]
+The ratio is eventually bounded above and bounded away from zero, so the integrals converge together. Thus
+\begin{align*}
+ I_{G_c}<\infty
+ &\ \Longleftrightarrow\
+ \int_a^\infty\frac{\dd x}{x\log x\,(\log\log x)^{2\beta}}<\infty\\
+ &\ \Longleftrightarrow\
+ \int_{\log a}^\infty\frac{\dd t}{t(\log t)^{2\beta}}<\infty
+ \ \Longleftrightarrow\ \int_{\log\log a}^\infty r^{-2\beta}\dd r<\infty .
+\end{align*}
+The substitutions are $t=\log x$, then $r=\log t$. The last integral converges exactly when $2\beta>1$. At equality its divergence is logarithmic in $r$.
+ 
+\step{The inverse-square test.} On $x\ge a>e$ the model gives $c^2G_c(x)^{-2}=x^{-1}(\log\log x)^{-2\beta}$. With $t=\log x$ and $\dd t=\dd x/x$, integrability on the tail is equivalent on the two sides.
+\[
+ J_{G_c}<\infty\quad\Longleftrightarrow\quad\int_{\log a}^\infty(\log t)^{-2\beta}\dd t<\infty .
+\]
+Apply the power--log test with $p=0$ and $q=-2\beta$. Since $2\beta\log\log t/\log t\to0$, eventually $2\beta\log\log t\le(\log t)/2$. Exponentiating the negatives gives $(\log t)^{-2\beta}\ge\exp(-(\log t)/2)=t^{-1/2}$. The integral of $t^{-1/2}$ diverges, giving $J_{G_c}=\infty$ for every $\beta$.
+\route{\src{DoubleLog}, \src{Profiles}, \src{WidthTests}, \src{GraphPhysicalClassification}}
+
+\pg{Comparison of widths and two explicit realizations}{examples}
+Set $G_k(x)=k\sqrt{x}(\log\log x)^\beta$ on the common tail. Section~\ref{cond} shows that $w$ is nondecreasing in the width, and $g^2$ has the same property. Thus $G_c\le g\le G_C$ gives
+\[
+ I_{G_C}\le I_g\le I_{G_c},\qquad J_{G_C}\le J_g\le J_{G_c}
+\]
+when all six integrals start at the same $a$. Both outer $I$-integrals converge exactly for $\beta>1/2$, and $J_{G_C}=\infty$ for all $\beta$. For $\beta\le1/2$ Theorem~1(i) gives recurrence for every realization. For $\beta>1/2$, Theorem~1(iii) gives a recurrent realization for this $g$ and $A$. If a given realization has a convex tail, $k_*$ exists. Since $J_g=\infty$, Section~\ref{null} gives $g(s_j)/s_j\to0$ along a sequence, so $k_*=0$. Theorem~2 gives escape through infinitely many finite collisions.
+ 
+\step{Check that the centered example is convex on a tail.} For $G=G_c$ put $L=\log x$, $B=\log L$, $q=(LB)^{-1}$ and $p=\tfrac12+\beta q$. For $x>e$ use $xL'=1$ and $xB'=1/L$. The product rule for $G=c\sqrt{x}\,B^\beta$ and differentiation of $q=1/(LB)$ give
+\begin{align*}
+ G'&=\frac{cB^\beta}{2\sqrt{x}}+c\sqrt{x}\,\beta B^{\beta-1}\frac1{xL}
+     =Gp/x,\\
+ xq'&=-\frac{B+1}{(LB)^2}=-q(1/L+q),\\
+ \frac{x^2G''}{G}&=p^2-p+xp'=p^2-p-\beta q(1/L+q).
+\end{align*}
+For the last line differentiate $G'=Gp/x$ to obtain $x^2G''=xG'p+xGp'-Gp$, and substitute $xG'=Gp$ and $p'=\beta q'$. Since $q\to0$ and $p\to1/2$, the last expression tends to $-1/4$. The function $G$ is eventually concave because $G/x^2>0$. On a sufficiently large tail $0<p<1$ and $0<G\le x$, the latter by $\log(x/G)>0$ from Section~\ref{logs}. Hence $0<G'=Gp/x\le1$, and the mean-value theorem gives Lipschitz constant one there.
+ 
+Choose $A$ sufficiently far out that $G>0$, $G$ is Lipschitz and $G$ is concave on $[A,\infty)$. Start with the centered channel $(\ell,u)=(-G,G)$. For $\beta>1/2$ we already know $J_G=\infty$, so Sections~\ref{screen}--\ref{short} give a recurrent realization $(\ell+h,u+h)$ with the same $A$ and exactly $G$ at each $x>A$. In the centered channel, $\ell$ is convex and $u$ concave. The convex-tail conclusion above gives escape through infinitely many finite collisions. Thus the two outcomes occur at the same prescribed width.
+\route{\src{DoubleLogCurvature}, \src{DoubleLogRealizations}, \src{WidthSharpness}}
+
+\pg{Reading the formal model and the original question}{formal}
+Let \texttt{C} denote a channel in the accompanying Lean library. A symbol shared by a measure and a transition kernel could change the meaning of a statement. The dictionary below identifies the objects that connect the proof on paper to the formal path law.
+ 
+\begin{center}\small
+\begin{tabular}{@{}p{.43\linewidth}p{.52\linewidth}@{}}
+\toprule
+\textbf{Object in the proof}&\textbf{Lean notation or predicate}\\\midrule
+$\partial D$ and its regular subset $S$ & \texttt{C.State}, \texttt{C.Regular}\\[3pt]
+Half-width $g$ and arclength $\mu$ & \texttt{C.width}, \texttt{C.length}\\[3pt]
+Finite-landing subkernel $P$ & \texttt{C.P}\\[3pt]
+Measure $Q(\dd z,\dd w)$ of finite flights & \texttt{C.J}\\[3pt]
+Stopped stochastic kernel $\widehat P$ & \texttt{C.Q}\\[3pt]
+Recurrence kernel $\widetilde P$ on $\partial D$ & \texttt{C.recurrentKernel}\\[3pt]
+Finite-flight energy $\E_0(f)$ & \texttt{flightEnergy C.J f}\\[3pt]
+Physical path law from $z,\nu$ & \texttt{C.physicalLaw z} $\nu$\\[3pt]
+Continuous-time $X(t)$ on a path & \texttt{C.stoppedX} $\omega\ t$\\[3pt]
+$I_g<\infty$ and $J_g<\infty$ & \texttt{FiniteWidthTest g},\newline \texttt{FiniteWidthResistance g}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two finiteness predicates express integrability on a neighborhood of $+\infty$. For these positive, locally integrable tail densities their negations express divergence of the corresponding extended integrals. The nonnegative integral defining $\E_0$ always exists in $[0,\infty]$. For the real integral in \eqref{split} we have $0\le p_n\le\one_{D_n}$ with $\mu(D_n)<\infty$, and $0\le Pp_n\le P1\le1$. Thus $p_n(p_n-Pp_n)$ is integrable by $|p_n(p_n-Pp_n)|\le p_n$. In particular $p_n$ and $Pp_n$ are bounded by one before conversion to real values. The Green potential $G\one_V=\sum_{j\ge0}P^j\one_V$ takes values in $[0,\infty]$. Suppose $\E_0(f)\ge\eta>0$ uniformly over measurable $0\le f\le1$ equal to one on a fixed initial band and zero sufficiently far right (page~\pageref{physical}). Then for each Borel $V$ of finite arclength, Section~\ref{occupation} gives $G\one_V(z)<\infty$ for $\mu$-almost every $z$.
+ 
+\step{Scope of the conjecture.} Menshikov, Popov and Wade formulate power channels with a reflecting left end in (6.43) and ask about reflection laws of infinite tangent second moment in Open Problem 6.4.13, p.~307. Da Costa, Menshikov and Wade explicitly discuss the independent cosine law and the conjectured threshold in Remark~3.3(e). Corollary~3 gives the two regimes for this law and assigns $\gamma=1/2$ to recurrence. The angular lemma of Section~\ref{cone} works for other atomless laws satisfying its hypotheses. The flight-density calculation in Section~\ref{jac} uses the specific cosine law, so the classification here concerns Lambertian reflections.
+ 
+{\small M.~Menshikov, S.~Popov and A.~Wade, \href{https://doi.org/10.1017/9781139208468.008}{\emph{Non-homogeneous Random Walks}}, Cambridge University Press, Chapter 6 (2016).\par
+C.~da Costa, M.~V.~Menshikov and A.~R.~Wade, \href{https://doi.org/10.1214/23-AAP1952}{\emph{Stochastic billiards with Markovian reflections in generalized parabolic domains}}, Annals of Applied Probability 33 (2023), 5459--5496.}
+
+\pg{Entry points in the Lean proof}{names}
+Each entry gives the declaration, module and line in the accompanying source. The fixed-target and simultaneous path assertions have different probability quantifiers.
+\decl{Arclength density of a finite flight}{GraphBalance}{82}{LambertianBilliards.TwoWallChannel.flight_rnDeriv}
+\decl{Reversibility from the normal density}{GraphBalance}{87}{LambertianBilliards.TwoWallChannel.flight_symmetric}
+\decl{Upper bound for the two-section crossing flux}{GraphCrossings}{172}{LambertianBilliards.TwoWallChannel.crossing_bound}
+\decl{Finite Green occupation almost everywhere}{GreenOccupation}{88}{LambertianBilliards.green_finite_ae}
+\decl{Energy of the avoidance probability times a cutoff}{HarmonicEnergy}{76}{LambertianBilliards.cutoff_avoidTarget_energy}
+\decl{Theorem 1(i), each fixed boundary target}{GraphPhysicalClassification}{87}{LambertianBilliards.TwoWallChannel.physical_frequent}
+\decl{Fixed targets of positive $\mathcal H^1_{\rm Eucl}$ measure}{GraphPhysicalClassification}{261}{LambertianBilliards.TwoWallChannel.physical_frequent_of_hausdorff_pos}
+\decl{Theorem 1(i--ii), physical paths}{TwoWallTheorem}{15}{LambertianBilliards.TwoWallChannel.width_tests}
+\decl{Theorem 1(ii), infinitely many collisions}{GraphPhysicalEscape}{243}{LambertianBilliards.TwoWallChannel.infinite_collisions_of_width_liminf_zero}
+\decl{Theorem 1(iii), all realizations of a width}{WidthSharpness}{136}{LambertianBilliards.TwoWallChannel.all_realizations_escape_iff}
+\decl{Theorem 2, including the mode of escape}{GraphPhysicalClassification}{202}{LambertianBilliards.TwoWallChannel.convex_tail_classification}
+\decl{Corollary 3, the power threshold}{TwoWallTheorem}{103}{LambertianBilliards.TwoWallChannel.power_threshold_of_width_tests}
+\decl{Corollary 4, recurrence for general walls}{TwoWallTheorem}{199}{LambertianBilliards.TwoWallChannel.doubleLog_recurrence}
+\decl{Corollary 4 on a convex tail}{GraphPhysicalClassification}{241}{LambertianBilliards.TwoWallChannel.doubleLog_classification}
+\decl{Two realizations of one double-log width}{DoubleLogRealizations}{29}{LambertianBilliards.TwoWallChannel.doubleLog_opposite_realizations}
+\end{document}

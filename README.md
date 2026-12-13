@@ -35,7 +35,7 @@ where $\log^+r=\max(0,\log r)$. The conclusions hold from every admissible start
 | Prescribed half-width, $J_g=\infty$ | There exists a recurrent channel with the same left endpoint and exactly this half-width at every cross-section. |
 | Convex tail: $u$ eventually concave and $\ell$ eventually convex | $I_g$ gives the full classification. Divergence gives recurrence and convergence gives escape. |
 
-On a convex tail, $k=\lim_{x\to\infty}g(x)/x$ also determines how escape occurs. If $k=0$, the particle escapes through infinitely many collisions. If $k>0$, it almost surely makes a final, infinite flight to the right.
+On a convex tail with $I_g<\infty$, the particle escapes almost surely. The limit $k=\lim_{x\to\infty}g(x)/x$ determines how it escapes. If $k=0$, it undergoes infinitely many collisions. If $k>0$, it makes a final infinite flight to the right.
 
 For the original power-law question, substitute $g(x)=x^\gamma$. When $\gamma>1/2$, the escape integral $J_g=\int_a^\infty x^{-2\gamma}\,dx$ is finite. When $\gamma\le 1/2$, $I_g$ diverges. At equality its integrand is comparable to $1/(x\log x)$, so the square-root channel is recurrent. [Full paper, pp. 38–39](./paper/paper.pdf#page=38)
 
